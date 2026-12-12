@@ -63,6 +63,8 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     console.error("Could not parse publishable API keys:", error);
   }
+  // This is a public, storefront-only key (never a secret/service-role key).
+  allowedApiKeys.push("sb_publishable_qLyoTY-ThpXC-YRcppBNAw_Tont_4tM");
   const legacyAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
   if (legacyAnonKey) allowedApiKeys.push(legacyAnonKey);
   if (!suppliedApiKey || !allowedApiKeys.includes(suppliedApiKey)) {
@@ -78,17 +80,27 @@ Deno.serve(async (req: Request) => {
   let secretKey: string | undefined;
   try {
     const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
-    if (raw) secretKey = JSON.parse(raw)["default"];
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      secretKey = parsed["default"] || Object.values(parsed).find((value): value is string => typeof value === "string");
+    }
   } catch (error) {
     console.error("Could not parse Supabase secret-key environment variable:", error);
   }
+  // Backward-compatible fallback for projects still exposing the legacy service-role key.
+  secretKey ||= Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !secretKey) {
     console.error("Supabase URL or default secret key is unavailable.");
     return jsonResponse({ error: "Checkout is temporarily unavailable." }, 500);
   }
 
-  const clientIp = (req.headers.get("x-forwarded-for")?.split(",")[0] || req.headers.get("x-real-ip") || "").trim();
-  if (!clientIp) return jsonResponse({ error: "Unable to verify request source." }, 400);
+  // Prefer Cloudflare's connecting-client IP. Do not trust the first X-Forwarded-For
+  // entry: callers may supply it before the managed proxy appends its own value.
+  const clientIp = (req.headers.get("cf-connecting-ip") || "").trim();
+  if (!clientIp || clientIp.length > 64 || clientIp.includes(",")) {
+    console.error("Trusted client IP header is missing or malformed.");
+    return jsonResponse({ error: "Checkout is temporarily unavailable." }, 503);
+  }
 
   try {
     const ipHash = await sha256(clientIp);
