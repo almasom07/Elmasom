@@ -945,6 +945,12 @@ function App() {
       const { error: updateError } = await supabase
         .from("orders").update({ status: nextStatus }).eq("id", order.id);
       if (updateError) throw updateError;
+
+      // Notification is best-effort and must not roll back the saved status.
+      const { error: mailError } = await supabase.functions.invoke("notify-order-status", {
+        body: { order_id: order.id }
+      });
+      if (mailError) console.warn("Order status saved, but email notification failed:", mailError);
       await loadAdminOrders();
     } catch (err) {
       setAdminError(err.message || "Could not update order status");
@@ -983,6 +989,12 @@ function App() {
       if (cancelError) throw cancelError;
       if (!data) throw new Error(rtl        ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
         : "Order was not cancelled. Its status may have changed; refresh orders.");
+
+      // Cancellation notification is best-effort; the cancellation itself is already committed.
+      const { error: mailError } = await supabase.functions.invoke("notify-order-status", {
+        body: { order_id: order.id }
+      });
+      if (mailError) console.warn("Order cancelled, but email notification failed:", mailError);
 
       await loadAdminOrders();
       setAdminError(rtl
