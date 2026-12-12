@@ -4,7 +4,7 @@ import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
   Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2,
-  Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube
+  Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -1130,12 +1130,18 @@ function App() {
           <div><div className="eyebrow">ELMASOM</div><h2>{t.story}</h2><p>{t.storyText}</p></div>
         </section>
 
-        <section className="contact section" id="contact">          <div className="eyebrow">ELMASOM STORE</div>
+        <section className="contact section" id="contact">
+          <div className="eyebrow">ELMASOM STORE</div>
           <h2>{t.contact}</h2>
-          <p>South Sudan</p>
-          <a href="https://wa.me/" target="_blank" rel="noreferrer">
-            <MessageCircle size={18} /> WhatsApp
-          </a>
+          <p>{rtl ? "يسعدنا استقبال استفساراتكم وطلباتكم عبر الواتساب أو البريد الإلكتروني." : "We would love to hear from you. Contact us on WhatsApp or email."}</p>
+          <div className="contact-actions">
+            <a href="https://wa.me/211981053572" target="_blank" rel="noreferrer">
+              <MessageCircle size={18} /> WhatsApp: +211 981 053 572
+            </a>
+            <a href="mailto:almasom2015@gmail.com">
+              <Mail size={18} /> almasom2015@gmail.com
+            </a>
+          </div>
         </section>
       </main>
 
