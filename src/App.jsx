@@ -13,6 +13,22 @@ const supabase = supabaseUrl && supabaseKey
   ? createClient(supabaseUrl, supabaseKey)
   : null;
 
+
+function createClientRequestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+
+  const bytes = new Uint8Array(16);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 const showcase =
   "https://ncpuhzhitamycnfsvosh.supabase.co/storage/v1/object/public/products/Elmasom%20Store%20Premium%20T-Shirt%20Showcase.png";
 
@@ -521,7 +537,7 @@ function App() {
 
     setCheckoutLoading(true);
 
-    const currentRequestId = requestId || crypto.randomUUID();
+    const currentRequestId = requestId || createClientRequestId();
     if (!requestId) setRequestId(currentRequestId);
 
     const payload = {
@@ -559,7 +575,8 @@ function App() {
       setProducts(old => old.map(product => {
         const ordered = cart
           .filter(item => item.id === product.id)          .reduce((sum, item) => sum + item.qty, 0);
-        return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };      }));
+        return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };
+      }));
     } catch (err) {
       console.error("Checkout error:", err);
       setCheckoutError(err?.message || t.genericError);
@@ -1212,7 +1229,7 @@ function App() {
                 <div className="admin-toolbar">
                   <span>{adminUser?.email}</span>
                   <div className="admin-toolbar-actions">
-                    <button className="icon-btn" onClick={loadAdminOrders} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
+                    <button className="icon-btn" onClick={() => loadAdminOrders()} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
                 </div>
@@ -1233,7 +1250,8 @@ function App() {
                   const payments = adminPayments[order.id] || [];
                   const payment = payments[0];
                   const feeIsSet = order.delivery_fee_usd !== null && order.delivery_fee_usd !== undefined;
-                  const canCancel = ["pending", "confirmed", "processing"].includes(order.status) && !payments.some(p => p.status === "paid");
+                  const paymentAlreadyPaid = payments.some(p => p.status === "paid");
+                  const canCancel = ["pending", "confirmed", "processing"].includes(order.status) && !paymentAlreadyPaid;
 
                   return (
                     <section className="order-card" key={order.id}>
@@ -1272,7 +1290,7 @@ function App() {
                         <input type="number" min="0" step="0.01" value={adminFees[order.id] ?? ""} disabled={order.status === "cancelled"} onChange={e => setAdminFees(old => ({ ...old, [order.id]: e.target.value }))} placeholder="0.00" />
                       </label>
 
-                      <button className="gold-btn full" disabled={adminUpdating === order.id || order.status === "cancelled"} onClick={() => saveDeliveryFee(order)}>
+                      <button className="gold-btn full" disabled={adminUpdating === order.id || order.status === "cancelled" || paymentAlreadyPaid} onClick={() => saveDeliveryFee(order)}>
                         {adminUpdating === order.id ? "..." : adminText.saveFee}
                       </button>
 
@@ -1287,7 +1305,7 @@ function App() {
                       {order.status === "cancelled" && (
                         <>
                           <p className="notice">{adminText.cancelledNotice}</p>
-                          <button className="danger-btn" disabled={adminUpdating === order.id} onClick={() => deleteCancelledOrder(order)}>
+                          <button className="danger-btn" disabled={adminUpdating === order.id || paymentAlreadyPaid} onClick={() => deleteCancelledOrder(order)}>
                             <XCircle size={16} />{adminText.deleteCancelled}
                           </button>
                         </>
