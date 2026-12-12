@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
   }
   const configuredMailUrl = Deno.env.get("MAIL_BRIDGE_URL") || "";
   // Accept a plain URL or a Markdown-wrapped URL from a misformatted secret.
-  const extractedMailUrl = configuredMailUrl.match(/https:\/\/script\.google\.com\/macros\/s\/[^)\]\\s]+\/exec/i)?.[0];
+  const extractedMailUrl = configuredMailUrl.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/i)?.[0];
   const mailUrl = extractedMailUrl || configuredMailUrl.trim();
   let mailUrlIsValid = false;
   try {
