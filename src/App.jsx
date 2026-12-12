@@ -3,7 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
-  Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2
+  Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2,
+  Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -1009,183 +1010,124 @@ function App() {
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
-      <div className="announcement">{t.announcement}</div>
+      <div className="top-strip">
+        <div className="top-services">
+          <span><Headphones size={16} /> {rtl ? "الدعم الفني" : "Customer support"}</span>
+          <i />
+          <span><ShieldCheck size={16} /> {rtl ? "دفع آمن 100%" : "100% secure payment"}</span>
+          <i />
+          <span><Truck size={17} /> {rtl ? "شحن سريع" : "Fast delivery"}</span>
+        </div>
+        <button className="top-language" onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={17} /> {lang === "ar" ? "العربية" : "English"}⌄</button>
+      </div>
 
       <header className="header">
-        <a className="brand" href="#home">
-          <span className="crown">E</span>
-          <span>Elmasom</span>
+        <a className="brand" href="#home" aria-label="Elmasom home">
+          <span className="brand-emblem"><ShoppingBag size={45} /><b>E</b></span>
+          <span className="brand-wordmark"><strong>{rtl ? "المعصوم" : "Elmasom"}</strong><small>{rtl ? "Elmasom Store" : "Your trusted store"}</small></span>
         </a>
-
-        <nav>
-          {t.nav.map((item, index) => (
-            <a key={item} href={["#home", "#shop", "#about", "#contact"][index]}>{item}</a>
-          ))}
-        </nav>
-
+        <label className="search header-search">
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} />
+          <Search size={21} />
+        </label>
         <div className="actions">
-          <button className="icon-btn language-btn" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
-            <Globe size={17} /><span>{lang === "ar" ? "EN" : "عربي"}</span>
-          </button>
-
-          <select aria-label={t.currency} value={currency} onChange={e => setCurrency(e.target.value)}>
-            <option value="USD">USD $</option>
-            <option value="SSP">SSP</option>
-          </select>
-
-          <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}>
-            <ShoppingBag size={19} /><span>{cartCount}</span>
-          </button>
-
-          <button className="icon-btn admin-trigger" onClick={() => {
-            setAdminError("");
-            setAdminOpen(true);
-          }} title={adminText.login}>
-            <LockKeyhole size={17} />
-          </button>
+          <button className="icon-btn account-btn" onClick={() => { setAdminError(""); setAdminOpen(true); }}><UserRound size={19} /><span>{rtl ? "حسابي" : "Account"}</span></button>
+          <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}><ShoppingBag size={20} /><span>{cartCount}</span><b>{rtl ? "سلة التسوق" : "Cart"}</b></button>
+          <button className="icon-btn admin-trigger" onClick={() => { setAdminError(""); setAdminOpen(true); }} title={adminText.login}><LockKeyhole size={17} /></button>
         </div>
       </header>
+      <nav className="main-nav">
+        <a className="active" href="#home"><Home size={17} />{rtl ? "الرئيسية" : "Home"}</a>
+        <a href="#shop"><Grid3X3 size={17} />{rtl ? "الأقسام" : "Categories"}</a>
+        <a href="#shop"><Flame size={17} />{rtl ? "العروض" : "Offers"}</a>
+        <a href="#about"><UserRound size={17} />{rtl ? "من نحن" : "About us"}</a>
+        <a href="#contact"><Headphones size={17} />{rtl ? "تواصل معنا" : "Contact"}</a>
+      </nav>
 
       <main>
-        <section className="hero" id="home">
-          <div className="hero-copy">
-            <div className="eyebrow"><span />{t.heroEyebrow}</div>
-            <h1>{t.heroTitle}</h1>
-            <p>{t.heroText}</p>
-            <a className="gold-btn" href="#shop">{t.shopNow}</a>
+        <section className="hero-banner" id="home">
+          <div className="hero-gifts" />
+          <div className="hero-banner-copy">
+            <span>{rtl ? "مرحباً بكم في" : "WELCOME TO"}</span>
+            <h1>{rtl ? "المعصوم" : "ELMASOM"}</h1>
+            <p>{rtl ? "جودة عالية .. أسعار مميزة .. تسوق بكل ثقة" : "Quality products · Great prices · Shop with confidence"}</p>
+            <a className="gold-btn" href="#shop">{rtl ? "تسوق الآن" : "SHOP NOW"} <ShoppingBag size={18} /></a>
           </div>
-          <div className="hero-image">
-            <img src={showcase} alt="Elmasom Store premium collection" />
-            <div className="hero-image-caption">ELMASOM · SHOP WITH CONFIDENCE</div>
-          </div>
+          <img className="hero-model" src="https://tellemworld.com/cdn/shop/files/2026-01-24-29452-2.jpg?crop=center&height=1637&v=1770030287&width=1365" alt="Elmasom fashion collection" />
+          <div className="hero-arrows"><a href="#shop">‹</a><a href="#shop">›</a></div>
+          <div className="hero-dots"><b /><i /><i /><i /></div>
+        </section>
+        <section className="benefits-strip">
+          <div><BadgeCheck size={38} /><span><b>{rtl ? "جودة مضمونة" : "Quality assured"}</b><small>{rtl ? "أفضل المنتجات" : "Selected products"}</small></span></div>
+          <div><Headphones size={38} /><span><b>{rtl ? "دعم فني" : "Customer support"}</b><small>{rtl ? "على مدار الساعة" : "Here to help"}</small></span></div>
+          <div><Truck size={38} /><span><b>{rtl ? "شحن سريع" : "Fast delivery"}</b><small>{rtl ? "حسب المنطقة" : "By location"}</small></span></div>
+          <div><ShieldCheck size={38} /><span><b>{rtl ? "دفع آمن" : "Secure payment"}</b><small>{rtl ? "خيارات دفع متعددة" : "Flexible options"}</small></span></div>
         </section>
 
-        <section className="collection section" id="shop">
-          <div className="section-head">
-            <div>
-              <div className="eyebrow">{t.discover}</div>
-              <h2>{t.collection}</h2>
-              <p>{t.collectionSub}</p>
+        <section className="store-grid section" id="shop">
+          <aside className="about-promo" id="about">
+            <div className="about-promo-mark">E</div>
+            <h2>{rtl ? "من نحن" : "ABOUT US"}</h2>
+            <p>{rtl ? "المعصوم هو متجرك الإلكتروني الموثوق، نقدم لك أفضل المنتجات بجودة عالية وأسعار تنافسية مع خدمة توصيل سريعة ودعم متواصل." : "Elmasom is your trusted online store, bringing you carefully selected products, fair prices, fast delivery and friendly customer support."}</p>
+            <a href="#contact" className="gold-btn">{rtl ? "اعرف المزيد" : "LEARN MORE"} ←</a>
+            <div className="social-row"><a href="#contact" aria-label="Facebook"><Facebook size={18}/></a><a href="#contact" aria-label="WhatsApp"><MessageCircle size={18}/></a><a href="#contact" aria-label="YouTube"><Youtube size={18}/></a></div>
+          </aside>
+
+          <div className="products-column">
+            <div className="section-head">
+              <div><h2>{rtl ? "منتجات مميزة" : "Featured products"} <span className="gold-star">★</span></h2></div>
+              <label className="search products-search"><input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} /><Search size={17}/></label>
             </div>
-
-            <label className="search">
-              <Search size={17} />
-              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} />
-              {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}
-            </label>
-          </div>
-
-          {!loading && supabase && !error && (
-            <div className="categories-section">
-              <h3>{t.categories}</h3>
-              <div className="categories-list">
-                <button className={`category-card ${selectedCategory === "all" ? "active" : ""}`} onClick={() => setSelectedCategory("all")}>
-                  <span className="category-icon"><Store size={25} /></span>
-                  <span>{t.allCategories}</span>
-                </button>
-
-                {categories.map(category => {
-                  const Icon = categoryIcons[category.slug] || Store;
+            {loading ? (
+              <div className="notice"><span className="loader" />{t.loading}</div>
+            ) : !supabase ? (
+              <div className="notice">{t.setup}</div>
+            ) : error ? (
+              <div className="notice error-notice">{rtl ? "تعذر تحميل المنتجات: " : "Could not load products: "}{error}</div>
+            ) : filtered.length === 0 ? (
+              <div className="notice">{selectedCategory === "all" && !query.trim() ? t.noProducts : t.noCategoryProducts}</div>
+            ) : (
+              <div className="products">
+                {filtered.map(product => {
+                  const options = selectedOptions[product.id] || {};
+                  const colors = product.colors || [];
+                  const sizes = product.sizes || [];
                   return (
-                    <button key={category.id} className={`category-card ${selectedCategory === category.id ? "active" : ""}`} onClick={() => setSelectedCategory(category.id)}>
-                      <span className="category-icon">
-                        {category.image_url
-                          ? <img src={category.image_url} alt={getCategoryName(category)} />
-                          : <Icon size={25} />}
-                      </span>
-                      <span>{getCategoryName(category)}</span>
-                    </button>
+                    <article className="product" key={product.id}>
+                      <div className="product-photo">
+                        <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={product.name} loading="lazy" />
+                        <button className="favorite-btn" type="button" aria-label="Favorite"><Heart size={19}/></button>
+                        {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
+                      </div>
+                      <div className="product-info">
+                        <div><h3>{product.name}</h3><p>{product.description || " "}</p></div>
+                      </div>
+                      <div className="product-price">{money(product.price_usd)}</div>
+                      <div className="meta"><span>{t.stock}: {product.stock}</span><span className={Number(product.stock)>0 ? "stock-available":"stock-empty"}>{Number(product.stock)>0 ? (rtl?"متوفر":"Available") : (rtl?"غير متوفر":"Unavailable")}</span></div>
+                      {(colors.length>0 || sizes.length>0) && (
+                        <div className="product-options">
+                          {colors.length>0 && <label>{t.chooseColor}<select value={options.color||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{colors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>}
+                          {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
+                        </div>
+                      )}
+                      <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button>
+                    </article>
                   );
                 })}
               </div>
-              {categoryError && <p className="small-note">{t.categoryError}</p>}
-            </div>
-          )}
+            )}
+          </div>
 
-          {loading ? (
-            <div className="notice"><span className="loader" />{t.loading}</div>
-          ) : !supabase ? (
-            <div className="notice">{t.setup}</div>
-          ) : error ? (
-            <div className="notice error-notice">{rtl ? "تعذر تحميل المنتجات: " : "Could not load products: "}{error}</div>
-          ) : filtered.length === 0 ? (
-            <div className="notice">{selectedCategory === "all" && !query.trim() ? t.noProducts : t.noCategoryProducts}</div>
-          ) : (
-            <div className="products">
-              {filtered.map(product => {
-                const options = selectedOptions[product.id] || {};
-                const colors = product.colors || [];
-                const sizes = product.sizes || [];
-
-                return (
-                  <article className="product" key={product.id}>
-                    <div className="product-photo">
-                      <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={product.name} loading="lazy" />
-                      {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
-                    </div>
-
-                    <div className="product-info">
-                      <div>
-                        <h3>{product.name}</h3>
-                        <p>{product.description || " "}</p>
-                      </div>
-                      <strong>{money(product.price_usd)}</strong>
-                    </div>
-
-                    <div className="meta">
-                      <span>{t.stock}: {product.stock}</span>
-                      <span className={Number(product.stock) > 0 ? "stock-available" : "stock-empty"}>
-                        {Number(product.stock) > 0 ? (rtl ? "متوفر" : "Available") : (rtl ? "غير متوفر" : "Unavailable")}
-                      </span>
-                    </div>
-
-                    {(colors.length > 0 || sizes.length > 0) && (
-                      <div className="product-options">
-                        {colors.length > 0 && (
-                          <label>
-                            {t.chooseColor}
-                            <select value={options.color || ""} onChange={e => setSelectedOptions(old => ({
-                              ...old,
-                              [product.id]: { ...old[product.id], color: e.target.value }
-                            }))}>
-                              <option value="">{t.chooseColor}</option>
-                              {colors.map(color => <option key={color} value={color}>{color}</option>)}
-                            </select>
-                          </label>
-                        )}
-
-                        {sizes.length > 0 && (
-                          <label>
-                            {t.chooseSize}
-                            <select value={options.size || ""} onChange={e => setSelectedOptions(old => ({
-                              ...old,                              [product.id]: { ...old[product.id], size: e.target.value }
-                            }))}>
-                              <option value="">{t.chooseSize}</option>
-                              {sizes.map(size => <option key={size} value={size}>{size}</option>)}
-                            </select>
-                          </label>
-                        )}
-                      </div>
-                    )}
-
-                    <button className="add-btn" disabled={Number(product.stock) <= 0} onClick={() => add(product)}>
-                      {Number(product.stock) <= 0 ? (rtl ? "نفد المخزون" : "Out of stock") : t.add}
-                      <Plus size={16} />
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+          <aside className="category-sidebar">
+            <h3><Grid3X3 size={22}/>{rtl ? "أقسام المتجر" : "Shop categories"}</h3>
+            <button className={selectedCategory==="all"?"active":""} onClick={()=>setSelectedCategory("all")}>{rtl?"كل المنتجات":"All products"}<span>‹</span></button>
+            {categories.map(category=>{const Icon=categoryIcons[category.slug]||Store;return <button key={category.id} className={selectedCategory===category.id?"active":""} onClick={()=>setSelectedCategory(category.id)}><span className="category-name"><Icon size={19}/>{getCategoryName(category)}</span><span>‹</span></button>;})}
+          </aside>
         </section>
 
-        <section className="story section" id="about">
+        <section className="story section">
           <div className="story-mark">E</div>
-          <div>
-            <div className="eyebrow">ELMASOM</div>
-            <h2>{t.story}</h2>
-            <p>{t.storyText}</p>
-          </div>
+          <div><div className="eyebrow">ELMASOM</div><h2>{t.story}</h2><p>{t.storyText}</p></div>
         </section>
 
         <section className="contact section" id="contact">          <div className="eyebrow">ELMASOM STORE</div>
@@ -1199,7 +1141,7 @@ function App() {
 
       <footer>
         <a className="brand" href="#home"><span className="crown">♛</span><span>Elmasom <b>Store</b></span></a>
-        <span>{t.footer}</span>
+        <span>{rtl ? "جنوب السودان · تسوق بثقة" : t.footer}</span>
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
 
