@@ -593,9 +593,9 @@ function App() {
   }, [adminAllowed]);
 
   const filtered = useMemo(() => {
-    const searchText = query.trim().toLowerCase();
+    const searchText = query.trim().toLocaleLowerCase(lang === "ar" ? "ar" : "en");
     return products.filter(product => {
-      const matchesSearch = `${getProductName(product)} ${getProductDescription(product)} ${product.name || ""} ${product.name_en || ""}`.toLowerCase().includes(searchText);
+      const matchesSearch = `${getProductName(product)} ${getProductDescription(product)} ${product.name || ""} ${product.name_en || ""}`.toLocaleLowerCase(lang === "ar" ? "ar" : "en").includes(searchText);
       const matchesCategory = selectedCategory === "all" || product.category_id === selectedCategory;
       return matchesSearch && matchesCategory;
     });
@@ -1024,7 +1024,7 @@ function App() {
   }
 
   async function deleteProduct(product) {
-    if (!window.confirm(rtl ? `هل تريد حذف المنتج "${product.name}"؟` : `Delete product "${product.name}"?`)) return;
+    if (!window.confirm(rtl ? `هل تريد حذف المنتج "${getProductName(product)}"؟` : `Delete product "${getProductName(product)}"?`)) return;
     setProductSaving(true);
     setAdminError("");
     try {
@@ -1865,7 +1865,7 @@ function App() {
                     <h3>{rtl ? "المنتجات الحالية" : "Current products"} ({adminProducts.length})</h3>
                     {adminProducts.map(product => (
                       <div className="admin-product-row" key={product.id}>
-                        <img src={product.image_urls?.[0] || showcase} alt={product.name} />
+                        <img src={product.image_urls?.[0] || showcase} alt={getProductName(product)} />
                         <div className="admin-product-details">
                           <b>{getProductName(product)}</b>
                           <span>${Number(product.price_usd).toFixed(2)} · {rtl ? "الكمية" : "Stock"}: {product.stock}</span>
