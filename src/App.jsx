@@ -278,12 +278,23 @@ export default function App() {
     0
   );
 
-  const money = (usd) =>
-    currency === "SSP"
-      ? rate
-        ? `SSP ${(usd * rate).toLocaleString(undefined, { maximumFractionDigits: 0 })}`
-        : t.rateMissing
-      : `$${Number(usd).toFixed(2)}`;
+ 
+function money(usd) {
+  const amount = Number(usd);
+
+  if (currency === "SSP") {
+    if (!rate) return t.rateMissing;
+
+    const converted = (amount * rate).toLocaleString(undefined, {
+      maximumFractionDigits: 0
+    });
+
+    return "SSP " + converted;
+  }
+
+  return "$" + amount.toFixed(2);
+}
+
 
   function add(p) {
     if (Number(p.stock) <= 0) return;
