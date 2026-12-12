@@ -922,6 +922,35 @@ function App() {
     }
   }
 
+  async function testStatusEmail() {
+    if (!adminAllowed || !supabase) return;
+
+    setAdminUpdating("mail-test");
+    const testId = createClientRequestId();
+
+    try {
+      const payload = { test: true, test_id: testId };
+      const first = await supabase.functions.invoke("notify-order-status", { body: payload });
+      if (first.error) throw first.error;
+      if (!first.data?.ok) throw new Error(first.data?.error || "Status email test failed.");
+
+      // Repeat the exact same event ID: the mail bridge should suppress both
+      // duplicate messages while returning a successful acknowledgement.
+      const retry = await supabase.functions.invoke("notify-order-status", { body: payload });
+      if (retry.error) throw retry.error;
+      if (!retry.data?.ok) throw new Error(retry.data?.error || "Duplicate retry check failed.");
+
+      window.alert(rtl
+        ? "نجح اختبار إشعار تحديث الحالة وفحص إعادة المحاولة. راجع بريد المدير وبريد المتجر؛ يجب ألا تصلك رسائل مكررة من المحاولة الثانية."
+        : "Status notification and retry test passed. Check the admin and store inboxes; the second identical request should not send duplicate emails.");
+    } catch (err) {
+      console.error("Status email self-test failed:", err);
+      window.alert((rtl ? "فشل الاختبار: " : "Test failed: ") + (err?.message || "Unknown error"));
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
+
   async function updateOrderStatus(order, nextStatus) {
     if (!orderStatuses.includes(nextStatus)) return;
 
@@ -1440,6 +1469,7 @@ function App() {
                 <div className="admin-toolbar">
                   <span>{adminUser?.email} {newReceiptCount > 0 && <b className="receipt-notification"> · {newReceiptCount} إيصال دفع جديد</b>}</span>
                   <div className="admin-toolbar-actions">
+                    <button className="icon-btn" onClick={testStatusEmail} disabled={adminUpdating === "mail-test"}><Mail size={16} />{rtl ? "اختبار البريد" : "Test email"}</button>
                     <button className="icon-btn" onClick={() => loadAdminOrders()} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
