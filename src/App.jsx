@@ -1362,4 +1362,4 @@ function money(usd) {
     </div>
   );
 }
-```
+
