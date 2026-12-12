@@ -509,10 +509,8 @@ function App() {
     }
   }
 
-  async function loadAdminOrders() {
-    if (!supabase || !adminAllowed) return;
-    setAdminLoading(true);
-    setAdminError("");
+ async function loadAdminOrders(force = false) {
+    if (!supabase || (!adminAllowed && !force)) return;
 
     try {
       const { data: orders, error: ordersError } = await supabase
