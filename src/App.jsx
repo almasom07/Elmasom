@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { ShoppingBag, Globe, Search, Menu, X, Plus, Minus, Instagram, MessageCircle } from "lucide-react";
