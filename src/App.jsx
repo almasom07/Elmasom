@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
-  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
+  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, Bike, CreditCard,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
   Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2,
   Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail
@@ -251,6 +251,20 @@ function App() {
   const [trackingError, setTrackingError] = useState("");
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [adminActivity, setAdminActivity] = useState([]);
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportInfo, setSupportInfo] = useState("");
+  const [supportName, setSupportName] = useState("");
+  const [supportPhone, setSupportPhone] = useState("");
+  const [supportDraft, setSupportDraft] = useState("");
+  const [supportConversation, setSupportConversation] = useState(null);
+  const [supportToken, setSupportToken] = useState("");
+  const [supportMessages, setSupportMessages] = useState([]);
+  const [supportSending, setSupportSending] = useState(false);
+  const [adminSupportList, setAdminSupportList] = useState([]);
+  const [adminSupportSelected, setAdminSupportSelected] = useState(null);
+  const [adminSupportMessages, setAdminSupportMessages] = useState([]);
+  const [adminSupportDraft, setAdminSupportDraft] = useState("");
+  const [adminSupportSending, setAdminSupportSending] = useState(false);
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
@@ -439,6 +453,49 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("elmasom-support-session") || "null");
+      if (saved?.conversation_id && saved?.client_token) { setSupportConversation(saved.conversation_id); setSupportToken(saved.client_token); }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!supportConversation || !supportToken || !supabase) return undefined;
+    let active = true;
+    const load = async () => {
+      const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: supportConversation, p_client_token: supportToken });
+      if (!error && active) setSupportMessages(Array.isArray(data) ? data : []);
+    };
+    load();
+    const timer = window.setInterval(load, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [supportConversation, supportToken]);
+
+  useEffect(() => {
+    if (!supabase || !adminAllowed) return undefined;
+    let active = true;
+    const load = async () => {
+      const { data, error } = await supabase.rpc("support_admin_list");
+      if (!error && active) setAdminSupportList(Array.isArray(data) ? data : []);
+    };
+    load();
+    const timer = window.setInterval(load, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [adminAllowed]);
+
+  useEffect(() => {
+    if (!adminAllowed || !adminSupportSelected || !supabase) return undefined;
+    let active = true;
+    const load = async () => {
+      const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: adminSupportSelected, p_client_token: null });
+      if (!error && active) setAdminSupportMessages(Array.isArray(data) ? data : []);
+    };
+    load();
+    const timer = window.setInterval(load, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [adminAllowed, adminSupportSelected]);
 
   useEffect(() => {
     if (!supabase || !adminAllowed) return undefined;
@@ -1143,6 +1200,40 @@ function App() {
     finally { setTrackingLoading(false); }
   }
 
+  async function sendCustomerSupport(e) {
+    e.preventDefault();
+    if (!supportDraft.trim() || !supabase) return;
+    setSupportSending(true);
+    try {
+      if (!supportConversation || !supportToken) {
+        const { data, error } = await supabase.rpc("support_create_conversation", { p_name: supportName.trim() || "زائر", p_phone: supportPhone.trim() || null, p_message: supportDraft.trim() });
+        if (error) throw error;
+        setSupportConversation(data.conversation_id); setSupportToken(data.client_token);
+        window.localStorage.setItem("elmasom-support-session", JSON.stringify(data));
+        setSupportDraft("");
+      } else {
+        const { error } = await supabase.rpc("support_send_message", { p_conversation_id: supportConversation, p_client_token: supportToken, p_message: supportDraft.trim() });
+        if (error) throw error;
+        setSupportDraft("");
+      }
+    } catch (err) { alert(err.message || "تعذر إرسال الرسالة"); }
+    finally { setSupportSending(false); }
+  }
+
+  async function sendAdminSupport(e) {
+    e.preventDefault();
+    if (!adminSupportDraft.trim() || !adminSupportSelected) return;
+    setAdminSupportSending(true);
+    try {
+      const { error } = await supabase.rpc("support_send_message", { p_conversation_id: adminSupportSelected, p_client_token: null, p_message: adminSupportDraft.trim() });
+      if (error) throw error;
+      setAdminSupportDraft("");
+      const { data } = await supabase.rpc("support_get_messages", { p_conversation_id: adminSupportSelected, p_client_token: null });
+      setAdminSupportMessages(Array.isArray(data) ? data : []);
+    } catch (err) { setAdminError(err.message || "تعذر إرسال الرد"); }
+    finally { setAdminSupportSending(false); }
+  }
+
   const visibleOrders = adminStatusFilter === "all"
     ? adminOrders
     : adminOrders.filter(order => order.status === adminStatusFilter);
@@ -1154,11 +1245,11 @@ function App() {
     <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
       <div className="top-strip">
         <div className="top-services">
-          <span><Headphones size={16} /> {rtl ? "الدعم الفني" : "Customer support"}</span>
+          <button type="button" onClick={() => setSupportOpen(true)}><Headphones size={16} /> {rtl ? "الدعم الفني" : "Customer support"}</button>
           <i />
-          <span><ShieldCheck size={16} /> {rtl ? "دفع آمن 100%" : "100% secure payment"}</span>
+          <button type="button" onClick={() => setSupportInfo("payment")}><ShieldCheck size={16} /> {rtl ? "الدفع الآمن" : "Secure payment"}</button>
           <i />
-          <span><Truck size={17} /> {rtl ? "شحن سريع" : "Fast delivery"}</span>
+          <button type="button" onClick={() => setSupportInfo("delivery")}><Bike size={18} /> {rtl ? "بودا" : "Boda"}</button>
         </div>
         <button className="top-language" onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={17} /> {lang === "ar" ? "العربية" : "English"}⌄</button>
       </div>
@@ -1450,6 +1541,21 @@ function App() {
         </div>
       )}
 
+      {supportOpen && (
+        <div className="overlay support-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSupportOpen(false); }}>
+          <aside className="drawer support-drawer">
+            <div className="drawer-head"><h2><Headphones size={20}/> {rtl ? "الدردشة الفنية" : "Live support chat"}</h2><button className="icon-btn" onClick={() => setSupportOpen(false)}><X/></button></div>
+            <p className="small-note">{rtl ? "اكتب رسالتك وسيرد عليك فريق المعصوم من لوحة الإدارة." : "Send a message and our team will reply from the admin dashboard."}</p>
+            {!supportConversation && <div className="checkout-form"><label>{rtl ? "اسمك (اختياري)" : "Your name (optional)"}<input value={supportName} onChange={e => setSupportName(e.target.value)} maxLength={100}/></label><label>{rtl ? "رقم الهاتف (اختياري)" : "Phone (optional)"}<input value={supportPhone} onChange={e => setSupportPhone(e.target.value)} maxLength={40}/></label></div>}
+            <div className="support-messages">{supportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "customer" ? "mine" : "theirs"}`}><small>{m.sender === "customer" ? (rtl ? "أنت" : "You") : (rtl ? "فريق المعصوم" : "Elmasom team")}</small><p>{m.message}</p><time>{new Date(m.created_at).toLocaleTimeString()}</time></div>)}{!supportMessages.length && <p className="small-note">{rtl ? "ابدأ المحادثة بإرسال رسالتك." : "Start by sending your message."}</p>}</div>
+            <form className="support-compose" onSubmit={sendCustomerSupport}><textarea value={supportDraft} onChange={e => setSupportDraft(e.target.value)} placeholder={rtl ? "اكتب رسالتك هنا..." : "Type your message..."} maxLength={2000} required/><button className="gold-btn" disabled={supportSending || !supportDraft.trim()}><Send size={16}/>{rtl ? "إرسال" : "Send"}</button></form>
+          </aside>
+        </div>
+      )}
+      {supportInfo && (
+        <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSupportInfo(""); }}><aside className="drawer support-drawer"><div className="drawer-head"><h2>{supportInfo === "payment" ? <><ShieldCheck/> {rtl ? "طرق الدفع الآمنة" : "Secure payment methods"}</> : <><Bike/> {rtl ? "الشحن عبر بودا" : "Boda delivery"}</>}</h2><button className="icon-btn" onClick={() => setSupportInfo("")}><X/></button></div>{supportInfo === "payment" ? <div className="payment-method-list"><p><CreditCard/> {rtl ? "الدفع عند الاستلام" : "Cash on delivery"}</p><p><ShieldCheck/> {rtl ? "تحويل بنكي – بنك الخرطوم" : "Bank transfer – Bank of Khartoum"}</p><p><CreditCard/> {rtl ? "موبايل موني" : "Mobile Money"}</p><p><CreditCard/> Binance Pay</p><p><CreditCard/> USDT TRC20</p><small>{rtl ? "لن نعرض أرقام الحسابات أو بيانات التحويل في هذه النافذة." : "Account numbers and transfer details are not displayed here."}</small></div> : <div className="payment-method-list"><p><Bike size={28}/> <strong>{rtl ? "بودا – توصيل بالدراجة النارية" : "Boda – motorbike delivery"}</strong></p><small>{rtl ? "تُحدد إمكانية ورسوم التوصيل حسب المنطقة عند تأكيد الطلب." : "Availability and delivery fees are confirmed based on your location."}</small></div>}</aside></div>
+      )}
+
       {adminOpen && (
         <div className="overlay" onMouseDown={e => {
           if (e.target === e.currentTarget && !adminLoading) setAdminOpen(false);
@@ -1482,6 +1588,7 @@ function App() {
                   </div>
                 </div>
 
+                <section className="admin-audit-panel support-admin-panel"><div className="admin-panel-heading"><h3><MessageCircle size={17}/> {rtl ? "الدردشة الفنية" : "Support inbox"}</h3><span>{adminSupportList.length} {rtl ? "محادثة" : "chats"}</span></div><div className="support-admin-layout"><div className="support-conversation-list">{adminSupportList.map(chat => <button type="button" key={chat.id} className={`support-conversation-item ${adminSupportSelected === chat.id ? "active" : ""}`} onClick={() => setAdminSupportSelected(chat.id)}><b>{chat.customer_name || "زائر"}</b><small>{chat.customer_phone || "—"} · {new Date(chat.updated_at).toLocaleString()}</small><span>{chat.last_message || ""}</span></button>)}{!adminSupportList.length && <p className="small-note">{rtl ? "لا توجد محادثات حتى الآن." : "No conversations yet."}</p>}</div><div className="support-admin-chat">{adminSupportSelected ? <><div className="support-messages">{adminSupportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "admin" ? "mine" : "theirs"}`}><small>{m.sender === "admin" ? (rtl ? "الإدارة" : "Admin") : (rtl ? "العميل" : "Customer")}</small><p>{m.message}</p><time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div><form className="support-compose" onSubmit={sendAdminSupport}><textarea value={adminSupportDraft} onChange={e => setAdminSupportDraft(e.target.value)} placeholder={rtl ? "اكتب ردك للعميل..." : "Reply to customer..."} maxLength={2000} required/><button className="gold-btn" disabled={adminSupportSending || !adminSupportDraft.trim()}><Send size={15}/>{rtl ? "رد" : "Reply"}</button></form></> : <p className="small-note">{rtl ? "اختر محادثة للرد على العميل." : "Select a conversation to reply."}</p>}</div></div></section>
                 <section className="admin-report-grid">
                   <div><small>{rtl ? "إجمالي الطلبات" : "Orders"}</small><strong>{adminOrders.length}</strong></div><div><small>{rtl ? "طلبات مدفوعة" : "Paid orders"}</small><strong>{paidOrders.length}</strong></div><div><small>{rtl ? "إيراد مدفوع (USD)" : "Paid revenue (USD)"}</small><strong>${paidRevenueUsd.toFixed(2)}</strong></div><div><small>{rtl ? "طلبات مفتوحة" : "Open orders"}</small><strong>{adminOrders.filter(o => ["pending","confirmed","processing","shipped"].includes(o.status)).length}</strong></div>
                 </section>
