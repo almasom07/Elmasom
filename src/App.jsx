@@ -1403,7 +1403,7 @@ function App() {
 
       <main>
         <section
-          className="hero-banner"
+          className={`hero-banner ${heroPaused ? "is-paused" : ""}`}
           id="home"
           style={{ backgroundImage: `linear-gradient(90deg,rgba(5,5,5,.82),rgba(5,5,5,.38) 55%,rgba(5,5,5,.18)), url("${currentHero.background}")` }}
           onMouseEnter={() => setHeroPaused(true)}
@@ -1426,6 +1426,7 @@ function App() {
             <a className="gold-btn" href="#shop">{rtl ? "تسوق الآن" : "SHOP NOW"} <ShoppingBag size={18} /></a>
           </div>
           <img key={currentHero.model} className="hero-model" src={currentHero.model} alt={rtl ? "عارض أزياء من تشكيلة المعصوم" : "Elmasom fashion model"} fetchPriority="high" />
+          <div className="hero-progress" key={`progress-${heroIndex}`} aria-hidden="true"><span /></div>
           <div className="hero-arrows">
             <button type="button" onClick={() => changeHero(-1)} aria-label={rtl ? "الصورة السابقة" : "Previous slide"}>‹</button>
             <button type="button" onClick={() => changeHero(1)} aria-label={rtl ? "الصورة التالية" : "Next slide"}>›</button>
