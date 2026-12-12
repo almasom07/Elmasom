@@ -94,9 +94,15 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Checkout is temporarily unavailable." }, 500);
   }
 
-  // Prefer Cloudflare's connecting-client IP. Do not trust the first X-Forwarded-For
-  // entry: callers may supply it before the managed proxy appends its own value.
-  const clientIp = (req.headers.get("cf-connecting-ip") || "").trim();
+  // Prefer the edge proxy's client-IP headers. If only X-Forwarded-For is
+  // present, use the last hop (the managed proxy appends the peer address).
+  const forwardedFor = req.headers.get("x-forwarded-for") || "";
+  const clientIp = (
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    forwardedFor.split(",").at(-1) ||
+    ""
+  ).trim();
   if (!clientIp || clientIp.length > 64 || clientIp.includes(",")) {
     console.error("Trusted client IP header is missing or malformed.");
     return jsonResponse({ error: "Checkout is temporarily unavailable." }, 503);
