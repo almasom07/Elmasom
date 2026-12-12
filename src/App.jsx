@@ -57,6 +57,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState([]);
+  const [selectedOptions, setSelectedOptions] = useState({});
   const [bagOpen, setBagOpen] = useState(false);
   const [error, setError] = useState("");
   const t = copy[lang];
