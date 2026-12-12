@@ -1614,3 +1614,26 @@ input,select,textarea { color:#171717; }
 
 .motorbike-mark{display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
 .motorbike-mark.large{font-size:30px}
+
+
+/* Checkout reference, receipt notes and richer support conversations */
+.order-reference-save{display:grid;gap:10px;padding:16px;margin:14px 0;border:1px solid rgba(220,164,48,.55);border-radius:12px;background:linear-gradient(145deg,#17140d,#090909);text-align:center}
+.order-reference-save>span{color:#f0d9a4;font-size:13px}
+.order-reference-save>strong{font-size:27px;letter-spacing:1.5px;color:#ffd05b}
+.order-reference-save .icon-btn{justify-content:center;min-height:42px;border-color:#a87920;color:#ffe2a3}
+.receipt-admin-item{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid var(--border)}
+.receipt-admin-item .small-note{margin:0;overflow-wrap:anywhere}
+.support-compose-rich{display:grid;gap:8px}
+.support-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.support-tools .icon-btn,.support-tools label{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 10px;border:1px solid #d7c8a9;border-radius:8px;background:#fff;color:#222;font-size:12px;cursor:pointer}
+.support-tools small{flex:1 1 100%;color:#76633e;overflow-wrap:anywhere}
+.support-attachment-image{display:block;width:min(230px,100%);max-height:240px;object-fit:contain;margin:8px 0;border-radius:9px;border:1px solid #ddd;background:#fff}
+.support-message audio{display:block;width:min(250px,100%);height:38px;margin:8px 0}
+.support-message a{color:#7a520b}
+.support-compose-rich textarea{width:100%;box-sizing:border-box}
+.support-admin-chat .support-tools{justify-content:flex-start}
+@media(max-width:520px){
+ .order-reference-save>strong{font-size:22px}
+ .support-tools>*{flex:1 1 auto}
+ .support-message{max-width:94%}
+}
