@@ -10,7 +10,7 @@ const showcase = "https://ncpuhzhitamycnfsvosh.supabase.co/storage/v1/object/pub
 
 const copy = {
   en: {
-    announcement: "FREE DELIVERY IN JUBA ON SELECTED ORDERS",
+   announcement: "DELIVERY FEE BASED ON YOUR LOCATION",
     nav: ["Home", "Shop", "About", "Contact"],
     heroEyebrow: "NEW COLLECTION",
     heroTitle: "Wear confidence.\nLive your style.",
@@ -29,7 +29,7 @@ const copy = {
     rateMissing: "Exchange rate not set"
   },
   ar: {
-    announcement: "توصيل مجاني داخل جوبا على طلبات مختارة",
+announcement: "رسوم التوصيل تُحدد حسب موقعك",
     nav: ["الرئيسية", "المتجر", "من نحن", "تواصل معنا"],
     heroEyebrow: "التشكيلة الجديدة",
     heroTitle: "ارتدِ بثقة.\nوعِش أسلوبك.",
