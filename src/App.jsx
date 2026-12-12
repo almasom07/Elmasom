@@ -152,6 +152,10 @@ export default function App() {
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminError, setAdminError] = useState("");
   const [adminAllowed, setAdminAllowed] = useState(false);
+    const [adminOrders, setAdminOrders] = useState([]);
+  const [adminItems, setAdminItems] = useState({});
+  const [adminStatusFilter, setAdminStatusFilter] = useState("all");
+  const [adminUpdating, setAdminUpdating] = useState(null);
   const [lang, setLang] = useState("ar");
   const [currency, setCurrency] = useState("USD");
   const [products, setProducts] = useState([]);
@@ -168,7 +172,42 @@ export default function App() {
   const [checkoutForm, setCheckoutForm] = useState(initialForm);
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
+  async function adminLogin(e) {
+    e.preventDefault();
 
+    if (!supabase) return;
+
+    setAdminLoading(true);
+    setAdminError("");
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: adminEmail.trim(),
+        password: adminPassword,
+      });
+
+      if (error) throw error;
+
+      const { data: allowed, error: roleError } =
+        await supabase.rpc("is_admin");
+
+      if (roleError) throw roleError;
+
+      if (allowed !== true) {
+        await supabase.auth.signOut();
+        throw new Error("ليس لديك صلاحية الدخول إلى لوحة الإدارة");
+      }
+
+      setAdminUser(data.user);
+      setAdminAllowed(true);
+      setAdminPassword("");
+      setAdminOpen(true);
+    } catch (err) {
+      setAdminError(err.message || "تعذر تسجيل الدخول");
+    } finally {
+      setAdminLoading(false);
+    }
+  }
   const t = copy[lang];
   const rtl = lang === "ar";
 
