@@ -247,8 +247,7 @@ function App() {
     logout: rtl ? "تسجيل الخروج" : "Log out",
     refresh: rtl ? "تحديث الطلبات" : "Refresh orders",
     fee: rtl ? "رسوم التوصيل بالدولار" : "Delivery fee in USD",
-    saveFee: rtl ? "حفظ الرسوم والإجمالي" : "Save fee and total",
-    status: rtl ? "حالة الطلب" : "Order status",
+    saveFee: rtl ? "حفظ الرسوم والإجمالي" : "Save fee and total",    status: rtl ? "حالة الطلب" : "Order status",
     payment: rtl ? "حالة الدفع" : "Payment status",
     markPaid: rtl ? "تأكيد استلام الدفع" : "Confirm payment received",
     cancelOrder: rtl ? "إلغاء الطلب الآن" : "Cancel order now",
@@ -497,8 +496,7 @@ function App() {
 
       setProducts(old => old.map(product => {
         const ordered = cart
-          .filter(item => item.id === product.id)
-          .reduce((sum, item) => sum + item.qty, 0);
+          .filter(item => item.id === product.id)          .reduce((sum, item) => sum + item.qty, 0);
         return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };
       }));
     } catch (err) {
@@ -667,7 +665,6 @@ function App() {
       setAdminError(adminText.feeRequired);
       return;
     }
-
     if (order.status === "cancelled") {
       setAdminError(adminText.cancelledNotice);
       return;
@@ -675,32 +672,15 @@ function App() {
 
     setAdminUpdating(order.id);
     setAdminError("");
-
     try {
-      const totalUsd = Number(order.subtotal_usd) + fee;
-      const totalLocal = order.currency === "SSP"
-        ? totalUsd * Number(order.exchange_rate || 0)
-        : null;
-
-      const { error: orderError } = await supabase.from("orders").update({
-        delivery_fee_usd: fee,
-        total_usd: totalUsd,
-        total_local: totalLocal
-      }).eq("id", order.id);
-
-      if (orderError) throw orderError;
-
-      const paymentAmount = order.currency === "SSP" ? totalLocal : totalUsd;
-      const { error: paymentError } = await supabase.from("payments").update({
-        amount: paymentAmount,
-        currency: order.currency
-      }).eq("order_id", order.id).eq("status", "pending");
-
-      if (paymentError) {
-        throw new Error("تم تحديث الطلب، لكن تعذر تحديث سجل الدفع: " + paymentError.message);
-      }
-
+      const { data, error } = await supabase.rpc("admin_set_delivery_fee", {
+        p_order_id: order.id,
+        p_delivery_fee_usd: fee
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error("Delivery fee update was not confirmed.");
       await loadAdminOrders();
+      setAdminError(rtl ? "تم تحديث رسوم التوصيل والإجمالي ومبلغ الدفع معاً." : "Delivery fee, order total, and payment amount updated atomically.");
     } catch (err) {
       setAdminError(err.message || "Could not update delivery fee");
     } finally {
@@ -747,7 +727,6 @@ function App() {
       setAdminError(adminText.paidCancelNotice);
       return;
     }
-
     if (!["pending", "confirmed", "processing"].includes(order.status)) {
       setAdminError(adminText.cancelledStage);
       return;
@@ -813,28 +792,19 @@ function App() {
   }
 
   async function confirmPayment(order) {
-    if (order.status === "cancelled") return;
+    if (!order || order.status === "cancelled") return;
     if (!window.confirm(adminText.confirmPaid)) return;
-
-    const payments = adminPayments[order.id] || [];
-    const pending = payments.filter(payment => payment.status === "pending");
-
-    if (!pending.length) {
-      setAdminError(adminText.paymentMissing);
-      return;
-    }
 
     setAdminUpdating(order.id);
     setAdminError("");
-
     try {
-      for (const payment of pending) {
-        const { error: paymentError } = await supabase
-          .from("payments").update({ status: "paid" })
-          .eq("id", payment.id).eq("status", "pending");
-        if (paymentError) throw paymentError;
-      }
+      const { data, error } = await supabase.rpc("admin_confirm_order_payment", {
+        p_order_id: order.id
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error("Payment confirmation was not completed.");
       await loadAdminOrders();
+      setAdminError(rtl ? "تم تأكيد الدفع بعد التحقق من المبلغ." : "Payment was confirmed.");
     } catch (err) {
       setAdminError(err.message || "Could not update payment");
     } finally {
@@ -997,8 +967,7 @@ function App() {
                           <label>
                             {t.chooseSize}
                             <select value={options.size || ""} onChange={e => setSelectedOptions(old => ({
-                              ...old,
-                              [product.id]: { ...old[product.id], size: e.target.value }
+                              ...old,                              [product.id]: { ...old[product.id], size: e.target.value }
                             }))}>
                               <option value="">{t.chooseSize}</option>
                               {sizes.map(size => <option key={size} value={size}>{size}</option>)}
@@ -1297,8 +1266,7 @@ function App() {
                       )}
                     </section>
                   );
-                })}
-              </div>
+                })}              </div>
             )}
           </aside>
         </div>
