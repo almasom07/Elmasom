@@ -299,13 +299,26 @@ function changeQty(cartId, delta) {
               <Plus size={14}/>
             </button>
 
-            <button
-              onClick={() => setCart(old =>
-                old.filter(item => item.cartId !== x.cartId)
-              )}
-              title={lang === "ar" ? "حذف" : "Remove"}
-              style={{color: "#b42318", marginInlineStart: "10px"}}
-            >
+           <button
+  onClick={() => setCart(old =>
+    old.filter(item => item.cartId !== x.cartId)
+  )}
+  style={{
+    color: "#b42318",
+    background: "#fff1f0",
+    border: "1px solid #f0c5c2",
+    borderRadius: "5px",
+    padding: "6px 10px",
+    marginInlineStart: "10px",
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "5px"
+  }}
+>
+  <X size={15}/>
+  {lang === "ar" ? "حذف" : "Remove"}
+</button>
               <X size={16}/>
             </button>
           </div>
