@@ -428,6 +428,17 @@ function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!supabase || !adminAllowed) return undefined;
+    const channel = supabase.channel("admin-payment-receipts")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "payment_receipts" }, () => {
+        setNewReceiptCount(count => count + 1);
+        loadAdminOrders(true);
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [adminAllowed]);
+
   const filtered = useMemo(() => {
     const searchText = query.trim().toLowerCase();
     return products.filter(product => {
@@ -1370,7 +1381,7 @@ function App() {
             ) : (
               <div className="admin-content">
                 <div className="admin-toolbar">
-                  <span>{adminUser?.email}</span>
+                  <span>{adminUser?.email} {newReceiptCount > 0 && <b className="receipt-notification"> · {newReceiptCount} إيصال دفع جديد</b>}</span>
                   <div className="admin-toolbar-actions">
                     <button className="icon-btn" onClick={() => loadAdminOrders()} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
