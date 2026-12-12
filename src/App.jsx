@@ -1249,7 +1249,7 @@ function App() {
       supportChunksRef.current = [];
       recorder.ondataavailable = event => { if (event.data?.size) supportChunksRef.current.push(event.data); };
       recorder.onstop = () => {
-        const blob = new Blob(supportChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const blob = new Blob(supportChunksRef.current, { type: "audio/webm" });
         setSupportFile(new File([blob], "voice-message.webm", { type: blob.type }));
         stream.getTracks().forEach(track => track.stop());
         setSupportRecording(false);
@@ -1839,9 +1839,12 @@ function App() {
                         <div className="order-info">
                           <b>إثباتات الدفع ({adminReceipts[order.id].length})</b>
                           {adminReceipts[order.id].map((receipt, index) => (
-                            <button className="icon-btn" type="button" key={receipt.id} onClick={() => openPaymentReceipt(receipt.object_path)}>
-                              <Upload size={15}/> عرض إيصال الدفع {index + 1} · {new Date(receipt.created_at).toLocaleString()}
-                            </button>
+                            <div className="receipt-admin-item" key={receipt.id}>
+                              <button className="icon-btn" type="button" onClick={() => openPaymentReceipt(receipt.object_path)}>
+                                <Upload size={15}/> عرض إيصال الدفع {index + 1} · {new Date(receipt.created_at).toLocaleString()}
+                              </button>
+                              {receipt.note && <p className="small-note">تعليق العميل: {receipt.note}</p>}
+                            </div>
                           ))}
                         </div>
                       )}
