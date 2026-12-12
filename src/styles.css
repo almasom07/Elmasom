@@ -1610,3 +1610,7 @@ input,select,textarea { color:#171717; }
  .support-compose{flex-wrap:wrap}
  .support-compose .gold-btn{min-height:42px}
 }
+
+
+.motorbike-mark{display:inline-flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
+.motorbike-mark.large{font-size:30px}
