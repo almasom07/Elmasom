@@ -1532,3 +1532,39 @@ input,select,textarea { color:#171717; }
   .story { grid-template-columns:1fr; padding:25px; text-align:center; }
   .story-mark { margin:auto; }
 }
+
+
+/* Dark, high-contrast payment details */
+.payment-instructions {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 12px 0 18px;
+  padding: 18px 16px;
+  border: 1px solid rgba(244,173,37,.48);
+  border-radius: 10px;
+  background: #050505 !important;
+  color: #fff !important;
+  text-align: right;
+  line-height: 1.95;
+  box-shadow: 0 8px 24px rgba(0,0,0,.22);
+}
+.payment-instructions strong,
+.payment-instructions b {
+  color: #ffc54d !important;
+}
+.payment-instructions p {
+  margin: 10px 0;
+  color: #fff !important;
+  overflow-wrap: anywhere;
+}
+.payment-instructions p:last-child {
+  padding-top: 9px;
+  border-top: 1px solid rgba(255,255,255,.16);
+  color: #f4e8cf !important;
+}
+.payment-instructions [dir="ltr"] {
+  display: inline-block;
+  color: #fff !important;
+  user-select: text;
+}
