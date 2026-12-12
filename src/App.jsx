@@ -252,7 +252,7 @@ deleted: adminArabic
          .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id")
           .eq("is_active", true)
           .order("created_at", { ascending: false }),
-        supabase.from("exchange_rates")
+        supabase.from("exchange_rates"),
           .select("usd_to_ssp")
           .eq("is_active", true)
           .order("updated_at", { ascending: false })
