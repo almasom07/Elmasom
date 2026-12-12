@@ -85,15 +85,42 @@ export default function App() {
   const totalUsd = cart.reduce((s, item) => s + Number(item.price_usd) * item.qty, 0);
   const money = (usd) => currency === "SSP" ? (rate ? `SSP ${(usd * rate).toLocaleString(undefined,{maximumFractionDigits:0})}` : t.rateMissing) : `$${Number(usd).toFixed(2)}`;
 
-  function add(p) {
-    if (Number(p.stock) <= 0) return;
-    setCart(old => {
-      const found = old.find(x => x.id === p.id);
-      if (found) return old.map(x => x.id === p.id ? {...x, qty: Math.min(x.qty + 1, Number(p.stock))} : x);
-      return [...old, {...p, qty: 1}];
-    });
-    setBagOpen(true);
+ function add(p) {
+  if (Number(p.stock) <= 0) return;
+
+  const options = selectedOptions[p.id] || {};
+  if (!options.color || !options.size) {
+    alert(lang === "ar" ? "يرجى اختيار اللون والمقاس أولاً" : "Please select a color and size first");
+    return;
   }
+
+  const cartId = `${p.id}-${options.color}-${options.size}`;
+
+  setCart(old => {
+    const found = old.find(x => x.cartId === cartId);
+
+    if (found) {
+      return old.map(x =>
+        x.cartId === cartId
+          ? { ...x, qty: Math.min(x.qty + 1, Number(p.stock)) }
+          : x
+      );
+    }
+
+    return [
+      ...old,
+      {
+        ...p,
+        cartId,
+        selectedColor: options.color,
+        selectedSize: options.size,
+        qty: 1
+      }
+    ];
+  });
+
+  setBagOpen(true);
+}
   function changeQty(id, delta) {
     setCart(old => old.map(x => x.id === id ? {...x, qty: Math.max(1, Math.min(Number(x.stock), x.qty + delta))} : x));
   }
