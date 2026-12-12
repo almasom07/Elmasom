@@ -1053,7 +1053,7 @@ function App() {
             <p>{rtl ? "جودة عالية .. أسعار مميزة .. تسوق بكل ثقة" : "Quality products · Great prices · Shop with confidence"}</p>
             <a className="gold-btn" href="#shop">{rtl ? "تسوق الآن" : "SHOP NOW"} <ShoppingBag size={18} /></a>
           </div>
-          <img className="hero-model" src="https://tellemworld.com/cdn/shop/files/2026-01-24-29452-2.jpg?crop=center&height=1637&v=1770030287&width=1365" alt="Elmasom fashion collection" />
+          <img className="hero-model" src="https://images.unsplash.com/photo-1634509319985-32e4750dc78c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1100" alt="Elmasom fashion collection" />
           <div className="hero-arrows"><a href="#shop">‹</a><a href="#shop">›</a></div>
           <div className="hero-dots"><b /><i /><i /><i /></div>
         </section>
