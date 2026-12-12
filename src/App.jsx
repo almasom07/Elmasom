@@ -120,10 +120,21 @@ export default function App() {
   });
 
   setBagOpen(true);
+function changeQty(cartId, delta) {
+  setCart(old =>
+    old.map(x =>
+      x.cartId === cartId
+        ? {
+            ...x,
+            qty: Math.max(
+              1,
+              Math.min(Number(x.stock), x.qty + delta)
+            )
+          }
+        : x
+    )
+  );
 }
-  function changeQty(id, delta) {
-    setCart(old => old.map(x => x.id === id ? {...x, qty: Math.max(1, Math.min(Number(x.stock), x.qty + delta))} : x));
-  }
 
   return <div dir={rtl ? "rtl" : "ltr"} className={rtl ? "app rtl" : "app"}>
     <div className="announcement">{t.announcement}</div>
