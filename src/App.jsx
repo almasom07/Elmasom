@@ -85,12 +85,27 @@ export default function App() {
   const totalUsd = cart.reduce((s, item) => s + Number(item.price_usd) * item.qty, 0);
   const money = (usd) => currency === "SSP" ? (rate ? `SSP ${(usd * rate).toLocaleString(undefined,{maximumFractionDigits:0})}` : t.rateMissing) : `$${Number(usd).toFixed(2)}`;
 
- function add(p) {
+
+function add(p) {
   if (Number(p.stock) <= 0) return;
 
   const options = selectedOptions[p.id] || {};
+
   if (!options.color || !options.size) {
-    alert(lang === "ar" ? "يرجى اختيار اللون والمقاس أولاً" : "Please select a color and size first");
+    alert(lang === "ar"
+      ? "يرجى اختيار اللون والمقاس أولاً"
+      : "Please select a color and size first");
+    return;
+  }
+
+  const totalInCart = cart
+    .filter(x => x.id === p.id)
+    .reduce((sum, x) => sum + x.qty, 0);
+
+  if (totalInCart >= Number(p.stock)) {
+    alert(lang === "ar"
+      ? "وصلت إلى الحد الأقصى للمخزون المتاح"
+      : "Maximum available stock reached");
     return;
   }
 
@@ -102,7 +117,7 @@ export default function App() {
     if (found) {
       return old.map(x =>
         x.cartId === cartId
-          ? { ...x, qty: Math.min(x.qty + 1, Number(p.stock)) }
+          ? { ...x, qty: x.qty + 1 }
           : x
       );
     }
@@ -120,22 +135,32 @@ export default function App() {
   });
 
   setBagOpen(true);
-   }
+}
+
 function changeQty(cartId, delta) {
-  setCart(old =>
-    old.map(x =>
+  setCart(old => {
+    const item = old.find(x => x.cartId === cartId);
+    if (!item) return old;
+
+    const otherQty = old
+      .filter(x => x.id === item.id && x.cartId !== cartId)
+      .reduce((sum, x) => sum + x.qty, 0);
+
+    const maxQty = Math.max(1, Number(item.stock) - otherQty);
+
+    return old.map(x =>
       x.cartId === cartId
         ? {
             ...x,
-            qty: Math.max(
-              1,
-              Math.min(Number(x.stock), x.qty + delta)
-            )
+            qty: delta > 0
+              ? Math.min(x.qty + delta, maxQty)
+              : Math.max(1, x.qty + delta)
           }
         : x
-    )
-  );
+    );
+  });
 }
+
 
   return <div dir={rtl ? "rtl" : "ltr"} className={rtl ? "app rtl" : "app"}>
     <div className="announcement">{t.announcement}</div>
