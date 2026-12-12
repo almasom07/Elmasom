@@ -145,6 +145,13 @@ const initialForm = {
 };
 
 export default function App() {
+  const   [adminOpen, setAdminOpen] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminUser, setAdminUser] = useState(null);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [adminAllowed, setAdminAllowed] = useState(false);
   const [lang, setLang] = useState("ar");
   const [currency, setCurrency] = useState("USD");
   const [products, setProducts] = useState([]);
