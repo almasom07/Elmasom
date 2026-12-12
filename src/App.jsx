@@ -337,3 +337,7 @@ function changeQty(cartId, delta) {
     <p className="small-note">{t.checkoutNote}</p>
   </>
 )}
+            </aside>
+    </div>}
+  </div>;
+}
