@@ -33,7 +33,12 @@ async function rpc<T>(url: string, apiKey: string, fn: string, args: unknown): P
   const text = await response.text();
   if (!response.ok) {
     console.error(`RPC ${fn} failed:`, response.status, text.slice(0, 1000));
-    return { data: null, error: `RPC request failed with status ${response.status}` };
+    let safeMessage = `RPC request failed with status ${response.status}`;
+    try {
+      const parsed = JSON.parse(text);
+      if (typeof parsed?.message === "string" && parsed.message.length <= 240) safeMessage = parsed.message;
+    } catch { /* Keep generic response for non-JSON errors. */ }
+    return { data: null, error: safeMessage };
   }
   try {
     return { data: JSON.parse(text) as T, error: null };
@@ -118,9 +123,8 @@ Deno.serve(async (req: Request) => {
 
     const result = await rpc<unknown>(supabaseUrl, secretKey, "create_order_atomic", { p_payload: payload });
     if (result.error) {
-      return jsonResponse({
-        error: "We could not create this order. Please check your details, selected options, and available stock.",
-      }, 400);
+      console.warn("Order creation rejected:", result.error);
+      return jsonResponse({ success: false, error: result.error }, 200);
     }
     return jsonResponse(result.data, 200);
   } catch (error) {
