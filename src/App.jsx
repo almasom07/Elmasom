@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
-  Shirt, Footprints, Watch, Baby, Store
+  Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -248,6 +248,12 @@ function App() {
   const [adminPayments, setAdminPayments] = useState({});
   const [adminStatusFilter, setAdminStatusFilter] = useState("all");
   const [adminUpdating, setAdminUpdating] = useState(null);
+  const [showProductsAdmin, setShowProductsAdmin] = useState(false);
+  const [adminProducts, setAdminProducts] = useState([]);
+  const [productSaving, setProductSaving] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [productImageFiles, setProductImageFiles] = useState([]);
+  const [productForm, setProductForm] = useState({ name: "", description: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true });
 
   const t = copy[lang];
   const rtl = lang === "ar";
@@ -733,6 +739,114 @@ function App() {
     setAdminEmail("");
     setAdminPassword("");
     setAdminError("");
+  }
+
+  async function loadAdminProducts() {
+    if (!supabase || !adminAllowed) return;
+    setProductSaving(true);
+    try {
+      const { data, error } = await supabase.from("products")
+        .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id,is_active,created_at")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setAdminProducts(data || []);
+    } catch (err) {
+      setAdminError(err.message || (rtl ? "تعذر تحميل المنتجات" : "Could not load products"));
+    } finally {
+      setProductSaving(false);
+    }
+  }
+
+  function resetProductForm() {
+    setEditingProductId(null);
+    setProductImageFiles([]);
+    setProductForm({ name: "", description: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true });
+  }
+
+  function editProduct(product) {
+    setEditingProductId(product.id);
+    setProductImageFiles([]);
+    setProductForm({
+      name: product.name || "",
+      description: product.description || "",
+      price_usd: String(product.price_usd ?? ""),
+      stock: String(product.stock ?? 0),
+      category_id: product.category_id || "",
+      sizes: (product.sizes || []).join(", "),
+      colors: (product.colors || []).join(", "),
+      is_active: product.is_active !== false
+    });
+    setShowProductsAdmin(true);
+  }
+
+  async function saveProduct(e) {
+    e.preventDefault();
+    if (!supabase || !adminAllowed) return;
+    const price = Number(productForm.price_usd);
+    const stock = Number(productForm.stock);
+    if (!productForm.name.trim() || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
+      setAdminError(rtl ? "أدخل اسم المنتج وسعراً ومخزوناً صحيحين." : "Enter a product name, valid price and whole-number stock.");
+      return;
+    }
+    setProductSaving(true);
+    setAdminError("");
+    try {
+      const uploadedUrls = [];
+      for (const file of productImageFiles) {
+        if (!file.type.startsWith("image/")) throw new Error(rtl ? "اختر ملفات صور فقط." : "Please select image files only.");
+        if (file.size > 8 * 1024 * 1024) throw new Error(rtl ? "حجم الصورة يجب ألا يتجاوز 8 ميجابايت." : "Each image must be 8 MB or smaller.");
+        const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
+        const path = `${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage.from("products").upload(path, file, { upsert: false, contentType: file.type });
+        if (uploadError) throw uploadError;
+        const { data: publicData } = supabase.storage.from("products").getPublicUrl(path);
+        uploadedUrls.push(publicData.publicUrl);
+      }
+      const existing = adminProducts.find(item => item.id === editingProductId);
+      const payload = {
+        name: productForm.name.trim(),
+        description: productForm.description.trim() || null,
+        price_usd: price,
+        stock,
+        category_id: productForm.category_id || null,
+        sizes: productForm.sizes.split(",").map(x => x.trim()).filter(Boolean),
+        colors: productForm.colors.split(",").map(x => x.trim()).filter(Boolean),
+        image_urls: [...(existing?.image_urls || []), ...uploadedUrls],
+        is_active: productForm.is_active,
+        updated_at: new Date().toISOString()
+      };
+      const result = editingProductId
+        ? await supabase.from("products").update(payload).eq("id", editingProductId).select().single()
+        : await supabase.from("products").insert(payload).select().single();
+      if (result.error) throw result.error;
+      setAdminProducts(old => editingProductId ? old.map(p => p.id === editingProductId ? result.data : p) : [result.data, ...old]);
+      resetProductForm();
+      setAdminError(rtl ? "تم حفظ المنتج بنجاح." : "Product saved successfully.");
+      const { data: liveProducts } = await supabase.from("products").select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id").eq("is_active", true).order("created_at", { ascending: false });
+      if (liveProducts) setProducts(liveProducts);
+    } catch (err) {
+      setAdminError(err.message || (rtl ? "تعذر حفظ المنتج" : "Could not save product"));
+    } finally {
+      setProductSaving(false);
+    }
+  }
+
+  async function deleteProduct(product) {
+    if (!window.confirm(rtl ? `هل تريد حذف المنتج "${product.name}"؟` : `Delete product "${product.name}"?`)) return;
+    setProductSaving(true);
+    setAdminError("");
+    try {
+      const { error } = await supabase.from("products").delete().eq("id", product.id);
+      if (error) throw error;
+      setAdminProducts(old => old.filter(p => p.id !== product.id));
+      setProducts(old => old.filter(p => p.id !== product.id));
+      if (editingProductId === product.id) resetProductForm();
+      setAdminError(rtl ? "تم حذف المنتج." : "Product deleted.");
+    } catch (err) {
+      setAdminError(err.message || (rtl ? "تعذر حذف المنتج" : "Could not delete product"));
+    } finally {
+      setProductSaving(false);
+    }
   }
 
   async function saveDeliveryFee(order) {
@@ -1233,6 +1347,73 @@ function App() {
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
                 </div>
+
+                <div className="admin-products-toolbar">
+                  <button className="gold-btn" type="button" onClick={() => { setShowProductsAdmin(v => !v); if (!showProductsAdmin) loadAdminProducts(); }}>
+                    <Store size={16} />{rtl ? "إدارة المنتجات" : "Manage products"}
+                  </button>
+                  <button className="icon-btn" type="button" onClick={() => loadAdminProducts()} disabled={productSaving}>
+                    <RefreshCw size={15} />{rtl ? "تحديث المنتجات" : "Refresh products"}
+                  </button>
+                </div>
+                {showProductsAdmin && (
+                  <section className="product-admin-panel">
+                    <h3>{rtl ? "إضافة وتعديل المنتجات" : "Add and edit products"}</h3>
+                    <form className="checkout-form" onSubmit={saveProduct}>
+                      <label>{rtl ? "اسم المنتج" : "Product name"}
+                        <input required maxLength={160} value={productForm.name} onChange={e => setProductForm(v => ({ ...v, name: e.target.value }))} />
+                      </label>
+                      <label>{rtl ? "وصف المنتج" : "Description"}
+                        <textarea rows={2} maxLength={1200} value={productForm.description} onChange={e => setProductForm(v => ({ ...v, description: e.target.value }))} />
+                      </label>
+                      <div className="product-admin-grid">
+                        <label>{rtl ? "السعر بالدولار" : "Price (USD)"}
+                          <input type="number" required min="0" step="0.01" value={productForm.price_usd} onChange={e => setProductForm(v => ({ ...v, price_usd: e.target.value }))} />
+                        </label>
+                        <label>{rtl ? "الكمية بالمخزون" : "Stock quantity"}
+                          <input type="number" required min="0" step="1" value={productForm.stock} onChange={e => setProductForm(v => ({ ...v, stock: e.target.value }))} />
+                        </label>
+                      </div>
+                      <label>{rtl ? "القسم" : "Category"}
+                        <select value={productForm.category_id} onChange={e => setProductForm(v => ({ ...v, category_id: e.target.value }))}>
+                          <option value="">{rtl ? "بدون قسم" : "No category"}</option>
+                          {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                        </select>
+                      </label>
+                      <label>{rtl ? "المقاسات (افصل بينها بفاصلة)" : "Sizes (comma separated)"}
+                        <input placeholder="S, M, L, XL" value={productForm.sizes} onChange={e => setProductForm(v => ({ ...v, sizes: e.target.value }))} />
+                      </label>
+                      <label>{rtl ? "الألوان (افصل بينها بفاصلة)" : "Colors (comma separated)"}
+                        <input placeholder="Black, White, Beige" value={productForm.colors} onChange={e => setProductForm(v => ({ ...v, colors: e.target.value }))} />
+                      </label>
+                      <label>{rtl ? "صور المنتج (حتى 8 ميجابايت للصورة)" : "Product images (up to 8 MB each)"}
+                        <input type="file" accept="image/*" multiple onChange={e => setProductImageFiles(Array.from(e.target.files || []))} />
+                      </label>
+                      <label className="admin-active-toggle">
+                        <input type="checkbox" checked={productForm.is_active} onChange={e => setProductForm(v => ({ ...v, is_active: e.target.checked }))} />
+                        {rtl ? "عرض المنتج في المتجر" : "Show product in storefront"}
+                      </label>
+                      <div className="product-admin-actions">
+                        <button className="gold-btn" type="submit" disabled={productSaving}>{productSaving ? "..." : editingProductId ? (rtl ? "حفظ التعديلات" : "Save changes") : (rtl ? "إضافة المنتج" : "Add product")}<Upload size={15} /></button>
+                        {editingProductId && <button className="icon-btn" type="button" onClick={resetProductForm}>{rtl ? "إلغاء التعديل" : "Cancel edit"}</button>}
+                      </div>
+                    </form>
+                    <h3>{rtl ? "المنتجات الحالية" : "Current products"} ({adminProducts.length})</h3>
+                    {adminProducts.map(product => (
+                      <div className="admin-product-row" key={product.id}>
+                        <img src={product.image_urls?.[0] || showcase} alt={product.name} />
+                        <div className="admin-product-details">
+                          <b>{product.name}</b>
+                          <span>${Number(product.price_usd).toFixed(2)} · {rtl ? "الكمية" : "Stock"}: {product.stock}</span>
+                          <span>{product.is_active ? (rtl ? "ظاهر" : "Active") : (rtl ? "مخفي" : "Hidden")}</span>
+                        </div>
+                        <button className="icon-btn" type="button" title={rtl ? "تعديل" : "Edit"} onClick={() => editProduct(product)}><Pencil size={15} /></button>
+                        <button className="danger-btn" type="button" title={rtl ? "حذف" : "Delete"} onClick={() => deleteProduct(product)} disabled={productSaving}><Trash2 size={15} /></button>
+                      </div>
+                    ))}
+                    {productSaving && <p className="small-note">{rtl ? "جارٍ تنفيذ العملية..." : "Working..."}</p>}
+                  </section>
+                )}
 
                 <label>{adminText.filter}
                   <select value={adminStatusFilter} onChange={e => setAdminStatusFilter(e.target.value)}>
