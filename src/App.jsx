@@ -99,7 +99,7 @@ const copy = {
     nav: ["Home", "Shop", "About", "Contact"],
     heroEyebrow: "NEW COLLECTION",
     heroTitle: "Wear confidence.\nLive your style.",
-    heroText: "Thoughtfully selected essentials, made for everyday comfort.",
+    heroText: "Discover quality products, fair prices and a smooth shopping experience with Elmasom.",
     shopNow: "SHOP THE COLLECTION",
     discover: "DISCOVER ELMASOM",
     collection: "Featured collection",
@@ -116,8 +116,8 @@ const copy = {
     empty: "Your bag is empty.",
     subtotal: "Products subtotal",
     checkout: "Continue to checkout",
-    story: "Your style. Your identity.",
-    storyText: "Elmasom Store brings together everyday essentials with a focus on comfort, quality and confident style.",
+    story: "More than shopping. It’s Elmasom.",
+    storyText: "Elmasom is a South Sudanese online store built to make shopping simple and reliable. We bring carefully selected products together with clear prices, convenient ordering and customer support you can trust.",
     contact: "Get in touch",
     footer: "South Sudan · USD / SSP",
     search: "Search products",
@@ -158,7 +158,7 @@ const copy = {
     nav: ["الرئيسية", "المتجر", "من نحن", "تواصل معنا"],
     heroEyebrow: "التشكيلة الجديدة",
     heroTitle: "ارتدِ بثقة.\nوعِش أسلوبك.",
-    heroText: "اختيارات مميزة تجمع الراحة والجودة لتناسب يومك.",
+    heroText: "أهلاً بكم في متجر المعصوم، وجهتكم للتسوق الإلكتروني بمنتجات مختارة وأسعار مناسبة وتجربة سهلة وآمنة.",
     shopNow: "تسوق التشكيلة",
     discover: "اكتشف Elmasom",
     collection: "منتجات مختارة",
@@ -175,8 +175,8 @@ const copy = {
     empty: "سلة التسوق فارغة.",
     subtotal: "مجموع المنتجات",
     checkout: "متابعة الطلب",
-    story: "أسلوبك. هويتك.",
-    storyText: "يجمع Elmasom Store أساسيات الأناقة اليومية مع التركيز على الراحة والجودة والثقة.",
+    story: "من نحن؟ متجر المعصوم",
+    storyText: "المعصوم متجر إلكتروني من جنوب السودان، نسعى لتوفير منتجات مختارة بعناية وأسعار واضحة وتجربة تسوق سهلة وموثوقة. نهتم بجودة المنتجات وخدمة عملائنا من لحظة اختيار المنتج وحتى استلام الطلب.",
     contact: "تواصل معنا",
     footer: "جنوب السودان · USD / SSP",
     search: "ابحث عن المنتجات",
@@ -1013,8 +1013,8 @@ function App() {
 
       <header className="header">
         <a className="brand" href="#home">
-          <span className="crown">♛</span>
-          <span>Elmasom <b>Store</b></span>
+          <span className="crown">E</span>
+          <span>Elmasom</span>
         </a>
 
         <nav>
@@ -1056,7 +1056,7 @@ function App() {
           </div>
           <div className="hero-image">
             <img src={showcase} alt="Elmasom Store premium collection" />
-            <div className="hero-image-caption">ELMASOM STORE · PREMIUM COLLECTION</div>
+            <div className="hero-image-caption">ELMASOM · SHOP WITH CONFIDENCE</div>
           </div>
         </section>
 
@@ -1180,9 +1180,9 @@ function App() {
         </section>
 
         <section className="story section" id="about">
-          <div className="story-mark">♛</div>
+          <div className="story-mark">E</div>
           <div>
-            <div className="eyebrow">ELMASOM STORE</div>
+            <div className="eyebrow">ELMASOM</div>
             <h2>{t.story}</h2>
             <p>{t.storyText}</p>
           </div>
