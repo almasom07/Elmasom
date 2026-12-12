@@ -124,7 +124,18 @@ Deno.serve(async (req: Request) => {
     const result = await rpc<unknown>(supabaseUrl, secretKey, "create_order_atomic", { p_payload: payload });
     if (result.error) {
       console.warn("Order creation rejected:", result.error);
-      return jsonResponse({ success: false, error: result.error }, 200);
+      const message = result.error.includes("valid customer and delivery details")
+        ? "يرجى مراجعة الاسم ورقم الهاتف والبريد الإلكتروني والمدينة والعنوان؛ تأكد من صحة البريد واكتمال جميع البيانات."
+        : result.error.includes("Insufficient stock")
+          ? "الكمية المطلوبة غير متوفرة حالياً. حدّث السلة وحاول بكمية أقل."
+          : result.error.includes("selected size")
+            ? "المقاس المحدد لم يعد متاحاً. اختر مقاساً آخر."
+            : result.error.includes("selected color")
+              ? "اللون المحدد لم يعد متاحاً. اختر لوناً آخر."
+              : result.error.includes("no longer available")
+                ? "أحد المنتجات لم يعد متاحاً. حدّث الصفحة ثم حاول مرة أخرى."
+                : result.error;
+      return jsonResponse({ success: false, error: message }, 200);
     }
     return jsonResponse(result.data, 200);
   } catch (error) {
