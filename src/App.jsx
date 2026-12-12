@@ -1,20 +1,9 @@
 
-import React from "react";
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
-  ShoppingBag,
-  Globe,
-  Search,
-  X,
-  Plus,
-  Minus,
-  MessageCircle,
-  LockKeyhole,
-  LogOut,
-  ClipboardList,
-  RefreshCw,
-  CheckCircle
+  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
+  LockKeyhole, LogOut, ClipboardList, RefreshCw, CheckCircle
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -144,18 +133,27 @@ const initialForm = {
   payment_method: "cash_on_delivery"
 };
 
+const orderStatuses = [
+  "pending", "confirmed", "processing", "shipped", "delivered", "cancelled"
+];
+
+const paymentLabels = {
+  pending: "قيد الانتظار",
+  paid: "تم الدفع",
+  failed: "فشل الدفع",
+  refunded: "تم رد المبلغ"
+};
+
+const statusLabels = {
+  pending: "قيد الانتظار",
+  confirmed: "تم التأكيد",
+  processing: "قيد التجهيز",
+  shipped: "تم الشحن",
+  delivered: "تم التسليم",
+  cancelled: "ملغي"
+};
+
 export default function App() {
-  const   [adminOpen, setAdminOpen] = useState(false);
-  const [adminEmail, setAdminEmail] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
-  const [adminUser, setAdminUser] = useState(null);
-  const [adminLoading, setAdminLoading] = useState(false);
-  const [adminError, setAdminError] = useState("");
-  const [adminAllowed, setAdminAllowed] = useState(false);
-    const [adminOrders, setAdminOrders] = useState([]);
-  const [adminItems, setAdminItems] = useState({});
-  const [adminStatusFilter, setAdminStatusFilter] = useState("all");
-  const [adminUpdating, setAdminUpdating] = useState(null);
   const [lang, setLang] = useState("ar");
   const [currency, setCurrency] = useState("USD");
   const [products, setProducts] = useState([]);
@@ -172,44 +170,57 @@ export default function App() {
   const [checkoutForm, setCheckoutForm] = useState(initialForm);
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
-  async function adminLogin(e) {
-    e.preventDefault();
 
-    if (!supabase) return;
+  // Admin state
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminUser, setAdminUser] = useState(null);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState("");
+  const [adminAllowed, setAdminAllowed] = useState(false);
+  const [adminOrders, setAdminOrders] = useState([]);
+  const [adminItems, setAdminItems] = useState({});
+  const [adminFees, setAdminFees] = useState({});
+  const [adminPayments, setAdminPayments] = useState({});
+  const [adminStatusFilter, setAdminStatusFilter] = useState("all");
+  const [adminUpdating, setAdminUpdating] = useState(null);
 
-    setAdminLoading(true);
-    setAdminError("");
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: adminEmail.trim(),
-        password: adminPassword,
-      });
-
-      if (error) throw error;
-
-      const { data: allowed, error: roleError } =
-        await supabase.rpc("is_admin");
-
-      if (roleError) throw roleError;
-
-      if (allowed !== true) {
-        await supabase.auth.signOut();
-        throw new Error("ليس لديك صلاحية الدخول إلى لوحة الإدارة");
-      }
-
-      setAdminUser(data.user);
-      setAdminAllowed(true);
-      setAdminPassword("");
-      setAdminOpen(true);
-    } catch (err) {
-      setAdminError(err.message || "تعذر تسجيل الدخول");
-    } finally {
-      setAdminLoading(false);
-    }
-  }
   const t = copy[lang];
   const rtl = lang === "ar";
+  const adminArabic = lang === "ar";
+
+  const adminText = {
+    login: adminArabic ? "دخول المدير" : "Admin login",
+    dashboard: adminArabic ? "لوحة الإدارة" : "Admin dashboard",
+    email: adminArabic ? "البريد الإلكتروني" : "Email",
+    password: adminArabic ? "كلمة المرور" : "Password",
+    signIn: adminArabic ? "تسجيل الدخول" : "Sign in",
+    logout: adminArabic ? "تسجيل الخروج" : "Log out",
+    orders: adminArabic ? "الطلبات" : "Orders",
+    refresh: adminArabic ? "تحديث الطلبات" : "Refresh orders",
+    fee: adminArabic ? "رسوم التوصيل بالدولار" : "Delivery fee in USD",
+    saveFee: adminArabic ? "حفظ الرسوم والإجمالي" : "Save fee and total",
+    status: adminArabic ? "حالة الطلب" : "Order status",
+    payment: adminArabic ? "حالة الدفع" : "Payment status",
+    markPaid: adminArabic ? "تأكيد استلام الدفع" : "Confirm payment received",
+    noOrders: adminArabic ? "لا توجد طلبات." : "No orders found.",
+    customer: adminArabic ? "بيانات العميل" : "Customer",
+    address: adminArabic ? "عنوان التوصيل" : "Delivery address",
+    items: adminArabic ? "المنتجات" : "Items",
+    subtotal: adminArabic ? "مجموع المنتجات" : "Products subtotal",
+    total: adminArabic ? "الإجمالي النهائي" : "Final total",
+    deliveryPending: adminArabic ? "لم تحدد رسوم التوصيل بعد" : "Delivery fee not set",
+    filter: adminArabic ? "تصفية الطلبات" : "Filter orders",
+    all: adminArabic ? "كل الطلبات" : "All orders",
+    transaction: adminArabic ? "رقم التحويل" : "Transaction reference",
+    confirmCancel: adminArabic ? "هل تريد إلغاء هذا الطلب؟ ستتم إعادة المخزون تلقائياً." : "Cancel this order? Stock will be restored automatically.",
+    confirmPaid: adminArabic ? "هل تحققت بنفسك من وصول المبلغ؟" : "Have you personally verified that the payment arrived?",
+    saved: adminArabic ? "تم تحديث الطلب." : "Order updated.",
+    feeRequired: adminArabic ? "أدخل رسوم توصيل صحيحة." : "Enter a valid delivery fee.",
+    paymentMissing: adminArabic ? "لم يتم العثور على سجل دفع لهذا الطلب." : "No payment record found for this order.",
+    adminOnly: adminArabic ? "هذا الحساب ليس لديه صلاحية المدير." : "This account is not an administrator."
+  };
 
   useEffect(() => {
     let alive = true;
@@ -226,7 +237,6 @@ export default function App() {
           .select("id,name,description,price_usd,stock,image_urls,sizes,colors")
           .eq("is_active", true)
           .order("created_at", { ascending: false }),
-
         supabase.from("exchange_rates")
           .select("usd_to_ssp")
           .eq("is_active", true)
@@ -241,7 +251,6 @@ export default function App() {
       else setProducts(p.data || []);
 
       if (!r.error && r.data) setRate(Number(r.data.usd_to_ssp));
-
       setLoading(false);
     }
 
@@ -270,7 +279,6 @@ export default function App() {
 
   function add(p) {
     if (Number(p.stock) <= 0) return;
-
     const options = selectedOptions[p.id] || {};
 
     if (!options.color || !options.size) {
@@ -295,25 +303,19 @@ export default function App() {
 
     setCart(old => {
       const found = old.find(x => x.cartId === cartId);
-
       if (found) {
         return old.map(x =>
           x.cartId === cartId ? { ...x, qty: x.qty + 1 } : x
         );
       }
-
-      return [
-        ...old,
-        {
-          ...p,
-          cartId,
-          selectedColor: options.color,
-          selectedSize: options.size,
-          qty: 1
-        }
-      ];
+      return [...old, {
+        ...p,
+        cartId,
+        selectedColor: options.color,
+        selectedSize: options.size,
+        qty: 1
+      }];
     });
-
     setBagOpen(true);
   }
 
@@ -380,8 +382,6 @@ export default function App() {
     }
 
     setCheckoutLoading(true);
-
-    // Keep the same request ID if the network fails and the customer retries.
     const currentRequestId = requestId || crypto.randomUUID();
     if (!requestId) setRequestId(currentRequestId);
 
@@ -404,14 +404,9 @@ export default function App() {
 
     try {
       const { data, error: functionError } =
-        await supabase.functions.invoke("create-order", {
-          body: payload
-        });
+        await supabase.functions.invoke("create-order", { body: payload });
 
-      if (functionError) {
-        throw functionError;
-      }
-
+      if (functionError) throw functionError;
       if (!data || data.success !== true || !data.order_number) {
         throw new Error(data?.error || t.genericError);
       }
@@ -424,7 +419,6 @@ export default function App() {
         const ordered = cart
           .filter(item => item.id === p.id)
           .reduce((sum, item) => sum + item.qty, 0);
-
         return { ...p, stock: Math.max(0, Number(p.stock) - ordered) };
       }));
     } catch (err) {
@@ -434,6 +428,294 @@ export default function App() {
       setCheckoutLoading(false);
     }
   }
+
+  // Admin: load orders and their items and payment records.
+  async function loadAdminOrders() {
+    if (!supabase || !adminAllowed) return;
+
+    setAdminLoading(true);
+    setAdminError("");
+
+    try {
+      const { data: orders, error: ordersError } = await supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (ordersError) throw ordersError;
+
+      const orderList = orders || [];
+      setAdminOrders(orderList);
+
+      if (!orderList.length) {
+        setAdminItems({});
+        setAdminPayments({});
+        return;
+      }
+
+      const ids = orderList.map(order => order.id);
+
+      const [itemsResult, paymentsResult] = await Promise.all([
+        supabase.from("order_items")
+          .select("*")
+          .in("order_id", ids),
+        supabase.from("payments")
+          .select("*")
+          .in("order_id", ids)
+      ]);
+
+      if (itemsResult.error) throw itemsResult.error;
+      if (paymentsResult.error) throw paymentsResult.error;
+
+      const groupedItems = {};
+      (itemsResult.data || []).forEach(item => {
+        if (!groupedItems[item.order_id]) groupedItems[item.order_id] = [];
+        groupedItems[item.order_id].push(item);
+      });
+      setAdminItems(groupedItems);
+
+      const groupedPayments = {};
+      (paymentsResult.data || []).forEach(payment => {
+        if (!groupedPayments[payment.order_id]) groupedPayments[payment.order_id] = [];
+        groupedPayments[payment.order_id].push(payment);
+      });
+      setAdminPayments(groupedPayments);
+
+      setAdminFees(old => {
+        const next = { ...old };
+        orderList.forEach(order => {
+          if (next[order.id] === undefined && order.delivery_fee_usd != null) {
+            next[order.id] = String(order.delivery_fee_usd);
+          }
+        });
+        return next;
+      });
+    } catch (err) {
+      setAdminError(err.message || "Could not load orders");
+    } finally {
+      setAdminLoading(false);
+    }
+  }
+
+  async function adminLogin(e) {
+    e.preventDefault();
+    if (!supabase) return;
+
+    setAdminLoading(true);
+    setAdminError("");
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: adminEmail.trim(),
+        password: adminPassword
+      });
+      if (error) throw error;
+
+      const { data: allowed, error: roleError } =
+        await supabase.rpc("is_admin");
+
+      if (roleError) throw roleError;
+
+      if (allowed !== true) {
+        await supabase.auth.signOut();
+        throw new Error(adminText.adminOnly);
+      }
+
+      setAdminUser(data.user);
+      setAdminAllowed(true);
+      setAdminPassword("");
+      setAdminOpen(true);
+
+      // Load directly after the permission check.
+      setAdminLoading(true);
+      const { data: orders, error: ordersError } = await supabase
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (ordersError) throw ordersError;
+
+      const orderList = orders || [];
+      setAdminOrders(orderList);
+
+      if (orderList.length) {
+        const ids = orderList.map(order => order.id);
+        const [itemsResult, paymentsResult] = await Promise.all([
+          supabase.from("order_items").select("*").in("order_id", ids),
+          supabase.from("payments").select("*").in("order_id", ids)
+        ]);
+
+        if (itemsResult.error) throw itemsResult.error;
+        if (paymentsResult.error) throw paymentsResult.error;
+
+        const groupedItems = {};
+        (itemsResult.data || []).forEach(item => {
+          if (!groupedItems[item.order_id]) groupedItems[item.order_id] = [];
+          groupedItems[item.order_id].push(item);
+        });
+        setAdminItems(groupedItems);
+
+        const groupedPayments = {};
+        (paymentsResult.data || []).forEach(payment => {
+          if (!groupedPayments[payment.order_id]) groupedPayments[payment.order_id] = [];
+          groupedPayments[payment.order_id].push(payment);
+        });
+        setAdminPayments(groupedPayments);
+
+        const fees = {};
+        orderList.forEach(order => {
+          if (order.delivery_fee_usd != null) {
+            fees[order.id] = String(order.delivery_fee_usd);
+          }
+        });
+        setAdminFees(fees);
+      } else {
+        setAdminItems({});
+        setAdminPayments({});
+      }
+    } catch (err) {
+      setAdminError(err.message || "Login failed");
+      setAdminAllowed(false);
+      setAdminUser(null);
+      await supabase.auth.signOut();
+    } finally {
+      setAdminLoading(false);
+    }
+  }
+
+  async function adminLogout() {
+    if (supabase) await supabase.auth.signOut();
+    setAdminUser(null);
+    setAdminAllowed(false);
+    setAdminOpen(false);
+    setAdminOrders([]);
+    setAdminItems({});
+    setAdminPayments({});
+    setAdminFees({});
+    setAdminEmail("");
+    setAdminPassword("");
+    setAdminError("");
+  }
+
+  // Save delivery fee and calculate the final order amount.
+  async function saveDeliveryFee(order) {
+    const rawFee = adminFees[order.id];
+    const fee = Number(rawFee);
+
+    if (rawFee === "" || !Number.isFinite(fee) || fee < 0) {
+      setAdminError(adminText.feeRequired);
+      return;
+    }
+
+    if (order.status === "cancelled") {
+      setAdminError("لا يمكن تعديل رسوم طلب ملغي.");
+      return;
+    }
+
+    setAdminUpdating(order.id);
+    setAdminError("");
+
+    try {
+      const totalUsd = Number(order.subtotal_usd) + fee;
+      const totalLocal = order.currency === "SSP"
+        ? totalUsd * Number(order.exchange_rate || 0)
+        : null;
+
+      const { error: orderError } = await supabase
+        .from("orders")
+        .update({
+          delivery_fee_usd: fee,
+          total_usd: totalUsd,
+          total_local: totalLocal
+        })
+        .eq("id", order.id);
+
+      if (orderError) throw orderError;
+
+      // Update only a pending payment record; never overwrite a verified payment.
+      const paymentAmount = order.currency === "SSP" ? totalLocal : totalUsd;
+      const { error: paymentError } = await supabase
+        .from("payments")
+        .update({ amount: paymentAmount, currency: order.currency })
+        .eq("order_id", order.id)
+        .eq("status", "pending");
+
+      if (paymentError) {
+        throw new Error(
+          "تم تحديث الطلب، لكن تعذر تحديث سجل الدفع: " + paymentError.message
+        );
+      }
+
+      await loadAdminOrders();
+    } catch (err) {
+      setAdminError(err.message || "تعذر تحديث رسوم التوصيل");
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
+
+  async function updateOrderStatus(order, nextStatus) {
+    if (!orderStatuses.includes(nextStatus)) return;
+
+    if (
+      nextStatus === "cancelled" &&
+      !window.confirm(adminText.confirmCancel)
+    ) return;
+
+    setAdminUpdating(order.id);
+    setAdminError("");
+
+    try {
+      const { error: updateError } = await supabase
+        .from("orders")
+        .update({ status: nextStatus })
+        .eq("id", order.id);
+
+      if (updateError) throw updateError;
+      await loadAdminOrders();
+    } catch (err) {
+      setAdminError(err.message || "تعذر تحديث حالة الطلب");
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
+
+  async function confirmPayment(order) {
+    if (!window.confirm(adminText.confirmPaid)) return;
+
+    const payments = adminPayments[order.id] || [];
+    const pending = payments.filter(p => p.status === "pending");
+
+    if (!pending.length) {
+      setAdminError(adminText.paymentMissing);
+      return;
+    }
+
+    setAdminUpdating(order.id);
+    setAdminError("");
+
+    try {
+      for (const payment of pending) {
+        const { error: paymentError } = await supabase
+          .from("payments")
+          .update({ status: "paid" })
+          .eq("id", payment.id)
+          .eq("status", "pending");
+
+        if (paymentError) throw paymentError;
+      }
+
+      await loadAdminOrders();
+    } catch (err) {
+      setAdminError(err.message || "تعذر تحديث حالة الدفع");
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
+
+  const visibleOrders = adminStatusFilter === "all"
+    ? adminOrders
+    : adminOrders.filter(order => order.status === adminStatusFilter);
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} className={rtl ? "app rtl" : "app"}>
@@ -476,6 +758,17 @@ export default function App() {
             <ShoppingBag size={19} />
             <span>{cart.reduce((s, x) => s + x.qty, 0)}</span>
           </button>
+
+          <button
+            className="icon-btn"
+            onClick={() => {
+              setAdminError("");
+              setAdminOpen(true);
+            }}
+            title={adminText.login}
+          >
+            <LockKeyhole size={17} />
+          </button>
         </div>
       </header>
 
@@ -487,9 +780,8 @@ export default function App() {
             <p>{t.heroText}</p>
             <a className="gold-btn" href="#shop">{t.shopNow}</a>
           </div>
-
           <div className="hero-image">
-            <img src={showcase} alt="Elmasom Store premium cotton T-shirt collection" />
+            <img src={showcase} alt="Elmasom Store premium T-shirt collection" />
           </div>
         </section>
 
@@ -500,7 +792,6 @@ export default function App() {
               <h2>{t.collection}</h2>
               <p>{t.collectionSub}</p>
             </div>
-
             <label className="search">
               <Search size={17} />
               <input
@@ -549,15 +840,10 @@ export default function App() {
                         value={(selectedOptions[p.id] || {}).color || ""}
                         onChange={e => setSelectedOptions(old => ({
                           ...old,
-                          [p.id]: {
-                            ...old[p.id],
-                            color: e.target.value
-                          }
+                          [p.id]: { ...old[p.id], color: e.target.value }
                         }))}
                       >
-                        <option value="">
-                          {lang === "ar" ? "اختر اللون" : "Select color"}
-                        </option>
+                        <option value="">{lang === "ar" ? "اختر اللون" : "Select color"}</option>
                         {(p.colors || []).map(color => (
                           <option key={color} value={color}>{color}</option>
                         ))}
@@ -570,15 +856,10 @@ export default function App() {
                         value={(selectedOptions[p.id] || {}).size || ""}
                         onChange={e => setSelectedOptions(old => ({
                           ...old,
-                          [p.id]: {
-                            ...old[p.id],
-                            size: e.target.value
-                          }
+                          [p.id]: { ...old[p.id], size: e.target.value }
                         }))}
                       >
-                        <option value="">
-                          {lang === "ar" ? "اختر المقاس" : "Select size"}
-                        </option>
+                        <option value="">{lang === "ar" ? "اختر المقاس" : "Select size"}</option>
                         {(p.sizes || []).map(size => (
                           <option key={size} value={size}>{size}</option>
                         ))}
@@ -626,6 +907,7 @@ export default function App() {
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
 
+      {/* Shopping cart */}
       {bagOpen && (
         <div
           className="overlay"
@@ -636,9 +918,7 @@ export default function App() {
           <aside className="drawer">
             <div className="drawer-head">
               <h2>{t.bag}</h2>
-              <button className="icon-btn" onClick={() => setBagOpen(false)}>
-                <X />
-              </button>
+              <button className="icon-btn" onClick={() => setBagOpen(false)}><X /></button>
             </div>
 
             {cart.length === 0 ? (
@@ -647,44 +927,21 @@ export default function App() {
               <>
                 {cart.map(x => (
                   <div className="cart-row" key={x.cartId}>
-                    <img
-                      src={(x.image_urls && x.image_urls[0]) || showcase}
-                      alt={x.name}
-                    />
-
+                    <img src={(x.image_urls && x.image_urls[0]) || showcase} alt={x.name} />
                     <div className="cart-details">
                       <b>{x.name}</b>
                       <span>{money(x.price_usd)}</span>
                       <span>{t.color}: {x.selectedColor}</span>
                       <span>{t.size}: {x.selectedSize}</span>
-
                       <div className="qty">
-                        <button onClick={() => changeQty(x.cartId, -1)}>
-                          <Minus size={14} />
-                        </button>
+                        <button onClick={() => changeQty(x.cartId, -1)}><Minus size={14} /></button>
                         <span>{x.qty}</span>
-                        <button onClick={() => changeQty(x.cartId, 1)}>
-                          <Plus size={14} />
-                        </button>
+                        <button onClick={() => changeQty(x.cartId, 1)}><Plus size={14} /></button>
                         <button
-                          onClick={() => setCart(old =>
-                            old.filter(item => item.cartId !== x.cartId)
-                          )}
-                          style={{
-                            color: "#b42318",
-                            background: "#fff1f0",
-                            border: "1px solid #f0c5c2",
-                            borderRadius: "5px",
-                            padding: "6px 10px",
-                            marginInlineStart: "10px",
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "5px"
-                          }}
+                          onClick={() => setCart(old => old.filter(item => item.cartId !== x.cartId))}
+                          style={{ color: "#b42318", marginInlineStart: "10px" }}
                         >
-                          <X size={15} />
-                          {t.remove}
+                          <X size={15} /> {t.remove}
                         </button>
                       </div>
                     </div>
@@ -695,14 +952,8 @@ export default function App() {
                   <span>{t.subtotal}</span>
                   <b>{money(totalUsd)}</b>
                 </div>
-
                 <p className="small-note">{t.deliveryNotice}</p>
-
-                <button
-                  className="gold-btn full"
-                  onClick={openCheckout}
-                  disabled={checkoutLoading}
-                >
+                <button className="gold-btn full" onClick={openCheckout} disabled={checkoutLoading}>
                   {t.checkout}
                 </button>
               </>
@@ -711,26 +962,22 @@ export default function App() {
         </div>
       )}
 
+      {/* Checkout */}
       {checkoutOpen && (
         <div
           className="overlay"
           onMouseDown={e => {
-            if (e.target === e.currentTarget && !checkoutLoading) {
-              setCheckoutOpen(false);
-            }
+            if (e.target === e.currentTarget && !checkoutLoading) setCheckoutOpen(false);
           }}
         >
           <aside className="drawer checkout-drawer">
             <div className="drawer-head">
               <h2>{orderResult ? t.success : t.checkout}</h2>
               {!checkoutLoading && (
-                <button
-                  className="icon-btn"
-                  onClick={() => {
-                    setCheckoutOpen(false);
-                    setOrderResult(null);
-                  }}
-                >
+                <button className="icon-btn" onClick={() => {
+                  setCheckoutOpen(false);
+                  setOrderResult(null);
+                }}>
                   <X />
                 </button>
               )}
@@ -739,98 +986,50 @@ export default function App() {
             {orderResult ? (
               <div className="notice">
                 <h3>{t.success}</h3>
-                <p>
-                  {t.orderNumber}: <strong>{orderResult.order_number}</strong>
-                </p>
-                <p>
-                  {t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong>
-                </p>
+                <p>{t.orderNumber}: <strong>{orderResult.order_number}</strong></p>
+                <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
-                <button
-                  className="gold-btn full"
-                  onClick={() => {
-                    setCheckoutOpen(false);
-                    setBagOpen(false);
-                    setOrderResult(null);
-                  }}
-                >
-                  {t.close}
-                </button>
+                <button className="gold-btn full" onClick={() => {
+                  setCheckoutOpen(false);
+                  setBagOpen(false);
+                  setOrderResult(null);
+                }}>{t.close}</button>
               </div>
             ) : (
-              <form
-                onSubmit={submitOrder}
-                style={{ display: "grid", gap: "13px", paddingBottom: "20px" }}
-              >
-                <label>
-                  {t.name}
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    autoComplete="name"
+              <form onSubmit={submitOrder} style={{ display: "grid", gap: "13px", paddingBottom: "20px" }}>
+                <label>{t.name}
+                  <input required minLength={2} maxLength={120} autoComplete="name"
                     value={checkoutForm.customer_name}
-                    onChange={e => updateForm("customer_name", e.target.value)}
-                  />
+                    onChange={e => updateForm("customer_name", e.target.value)} />
                 </label>
 
-                <label>
-                  {t.phone}
-                  <input
-                    required
-                    minLength={5}
-                    maxLength={40}
-                    type="tel"
-                    autoComplete="tel"
+                <label>{t.phone}
+                  <input required minLength={5} maxLength={40} type="tel" autoComplete="tel"
                     value={checkoutForm.customer_phone}
-                    onChange={e => updateForm("customer_phone", e.target.value)}
-                  />
+                    onChange={e => updateForm("customer_phone", e.target.value)} />
                 </label>
 
-                <label>
-                  {t.email}
-                  <input
-                    required
-                    type="email"
-                    maxLength={254}
-                    autoComplete="email"
+                <label>{t.email}
+                  <input required type="email" maxLength={254} autoComplete="email"
                     value={checkoutForm.customer_email}
-                    onChange={e => updateForm("customer_email", e.target.value)}
-                  />
+                    onChange={e => updateForm("customer_email", e.target.value)} />
                 </label>
 
-                <label>
-                  {t.city}
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    autoComplete="address-level2"
+                <label>{t.city}
+                  <input required minLength={2} maxLength={100} autoComplete="address-level2"
                     value={checkoutForm.delivery_city}
-                    onChange={e => updateForm("delivery_city", e.target.value)}
-                  />
+                    onChange={e => updateForm("delivery_city", e.target.value)} />
                 </label>
 
-                <label>
-                  {t.address}
-                  <textarea
-                    required
-                    minLength={5}
-                    maxLength={500}
-                    rows={3}
-                    autoComplete="street-address"
+                <label>{t.address}
+                  <textarea required minLength={5} maxLength={500} rows={3} autoComplete="street-address"
                     value={checkoutForm.delivery_address}
-                    onChange={e => updateForm("delivery_address", e.target.value)}
-                  />
+                    onChange={e => updateForm("delivery_address", e.target.value)} />
                 </label>
 
-                <label>
-                  {t.payment}
-                  <select
-                    required
-                    value={checkoutForm.payment_method}
-                    onChange={e => updateForm("payment_method", e.target.value)}
-                  >
+                <label>{t.payment}
+                  <select required value={checkoutForm.payment_method}
+                    onChange={e => updateForm("payment_method", e.target.value)}>
                     <option value="cash_on_delivery">{t.cash}</option>
                     <option value="bank_transfer">{t.bank}</option>
                     <option value="mobile_money">{t.mobile}</option>
@@ -839,12 +1038,8 @@ export default function App() {
                   </select>
                 </label>
 
-                <label>
-                  {t.currencyLabel}
-                  <select
-                    value={currency}
-                    onChange={e => setCurrency(e.target.value)}
-                  >
+                <label>{t.currencyLabel}
+                  <select value={currency} onChange={e => setCurrency(e.target.value)}>
                     <option value="USD">USD $</option>
                     <option value="SSP">SSP</option>
                   </select>
@@ -854,23 +1049,189 @@ export default function App() {
                   <span>{t.subtotal}</span>
                   <strong>{money(totalUsd)}</strong>
                 </div>
-
                 <p className="small-note">{t.deliveryNotice}</p>
 
-                {checkoutError && (
-                  <p className="notice" style={{ color: "#b42318" }}>
-                    {checkoutError}
-                  </p>
-                )}
+                {checkoutError && <p className="notice" style={{ color: "#b42318" }}>{checkoutError}</p>}
 
-                <button
-                  className="gold-btn full"
-                  type="submit"
-                  disabled={checkoutLoading || cart.length === 0}
-                >
+                <button className="gold-btn full" type="submit" disabled={checkoutLoading || cart.length === 0}>
                   {checkoutLoading ? t.sending : t.sendOrder}
                 </button>
               </form>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* Admin login and dashboard */}
+      {adminOpen && (
+        <div className="overlay" onMouseDown={e => {
+          if (e.target === e.currentTarget && !adminLoading) setAdminOpen(false);
+        }}>
+          <aside className="drawer checkout-drawer" style={{ width: "min(900px, 96vw)", maxWidth: "900px" }}>
+            <div className="drawer-head">
+              <h2>{adminAllowed ? adminText.dashboard : adminText.login}</h2>
+              <button className="icon-btn" onClick={() => setAdminOpen(false)}><X /></button>
+            </div>
+
+            {!adminAllowed ? (
+              <form onSubmit={adminLogin} style={{ display: "grid", gap: "14px" }}>
+                <label>{adminText.email}
+                  <input type="email" required autoComplete="username"
+                    value={adminEmail} onChange={e => setAdminEmail(e.target.value)} />
+                </label>
+                <label>{adminText.password}
+                  <input type="password" required autoComplete="current-password"
+                    value={adminPassword} onChange={e => setAdminPassword(e.target.value)} />
+                </label>
+                {adminError && <p className="notice" style={{ color: "#b42318" }}>{adminError}</p>}
+                <button className="gold-btn full" type="submit" disabled={adminLoading}>
+                  {adminLoading ? "..." : adminText.signIn}
+                </button>
+              </form>
+            ) : (
+              <div style={{ display: "grid", gap: "16px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "center", justifyContent: "space-between" }}>
+                  <span>{adminUser?.email}</span>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button className="icon-btn" onClick={loadAdminOrders} disabled={adminLoading}>
+                      <RefreshCw size={16} /> {adminText.refresh}
+                    </button>
+                    <button className="icon-btn" onClick={adminLogout}>
+                      <LogOut size={16} /> {adminText.logout}
+                    </button>
+                  </div>
+                </div>
+
+                <label>
+                  {adminText.filter}
+                  <select value={adminStatusFilter} onChange={e => setAdminStatusFilter(e.target.value)}>
+                    <option value="all">{adminText.all}</option>
+                    {orderStatuses.map(status => (
+                      <option key={status} value={status}>{statusLabels[status]}</option>
+                    ))}
+                  </select>
+                </label>
+
+                {adminError && <p className="notice" style={{ color: "#b42318" }}>{adminError}</p>}
+                {adminLoading && <p className="notice">جارٍ تحميل البيانات...</p>}
+
+                {!adminLoading && visibleOrders.length === 0 && (
+                  <p className="notice">{adminText.noOrders}</p>
+                )}
+
+                {visibleOrders.map(order => {
+                  const items = adminItems[order.id] || [];
+                  const payments = adminPayments[order.id] || [];
+                  const payment = payments[0];
+                  const finalTotal = Number(order.total_usd);
+                  const feeIsSet = order.delivery_fee_usd !== null &&
+                    order.delivery_fee_usd !== undefined;
+
+                  return (
+                    <section key={order.id} style={{
+                      border: "1px solid #ddd",
+                      borderRadius: "10px",
+                      padding: "14px",
+                      display: "grid",
+                      gap: "12px"
+                    }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+                        <strong>#{order.order_number}</strong>
+                        <span>{new Date(order.created_at).toLocaleString()}</span>
+                      </div>
+
+                      <div>
+                        <b>{adminText.customer}:</b>
+                        <p>{order.customer_name}</p>
+                        <p>{order.customer_phone}</p>
+                        <p>{order.customer_email || "—"}</p>
+                      </div>
+
+                      <div>
+                        <b>{adminText.address}:</b>
+                        <p>{order.delivery_city || ""} - {order.delivery_address}</p>
+                      </div>
+
+                      <div>
+                        <b>{adminText.items}:</b>
+                        {items.map(item => (
+                          <p key={item.id}>
+                            {item.product_name} · {item.size || "—"} · {item.color || "—"} ·
+                            {item.quantity} × ${Number(item.unit_price_usd).toFixed(2)}
+                          </p>
+                        ))}
+                      </div>
+
+                      <div style={{ borderTop: "1px solid #ddd", paddingTop: "10px" }}>
+                        <p>{adminText.subtotal}: ${Number(order.subtotal_usd).toFixed(2)}</p>
+                        <p>
+                          {adminText.fee}:{" "}
+                          {feeIsSet ? `$${Number(order.delivery_fee_usd).toFixed(2)}` : adminText.deliveryPending}
+                        </p>
+                        <strong>{adminText.total}: ${finalTotal.toFixed(2)}</strong>
+                        {order.currency === "SSP" && order.total_local != null && (
+                          <p>SSP {Number(order.total_local).toLocaleString()}</p>
+                        )}
+                      </div>
+
+                      <label>
+                        {adminText.fee}
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={adminFees[order.id] ?? ""}
+                          disabled={order.status === "cancelled"}
+                          onChange={e => setAdminFees(old => ({
+                            ...old,
+                            [order.id]: e.target.value
+                          }))}
+                          placeholder="0.00"
+                        />
+                      </label>
+
+                      <button
+                        className="gold-btn full"
+                        disabled={adminUpdating === order.id || order.status === "cancelled"}
+                        onClick={() => saveDeliveryFee(order)}
+                      >
+                        {adminUpdating === order.id ? "..." : adminText.saveFee}
+                      </button>
+
+                      <label>
+                        {adminText.status}
+                        <select
+                          value={order.status}
+                          disabled={adminUpdating === order.id}
+                          onChange={e => updateOrderStatus(order, e.target.value)}
+                        >
+                          {orderStatuses.map(status => (
+                            <option key={status} value={status}>{statusLabels[status]}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <div>
+                        <b>{adminText.payment}:</b>{" "}
+                        {payment ? (paymentLabels[payment.status] || payment.status) : "—"}
+                        {payment?.transaction_reference && (
+                          <p>{adminText.transaction}: {payment.transaction_reference}</p>
+                        )}
+                      </div>
+
+                      {payment?.status === "pending" && feeIsSet && order.status !== "cancelled" && (
+                        <button
+                          className="gold-btn full"
+                          disabled={adminUpdating === order.id}
+                          onClick={() => confirmPayment(order)}
+                        >
+                          <CheckCircle size={16} /> {adminText.markPaid}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
             )}
           </aside>
         </div>
