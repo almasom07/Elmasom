@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, CreditCard,
@@ -243,6 +243,7 @@ function App() {
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState("");
+  const [receiptNote, setReceiptNote] = useState("");
   const [adminReceipts, setAdminReceipts] = useState({});
   const [newReceiptCount, setNewReceiptCount] = useState(0);
   const [trackingNumber, setTrackingNumber] = useState("");
@@ -256,6 +257,10 @@ function App() {
   const [supportName, setSupportName] = useState("");
   const [supportPhone, setSupportPhone] = useState("");
   const [supportDraft, setSupportDraft] = useState("");
+  const [supportFile, setSupportFile] = useState(null);
+  const [supportRecording, setSupportRecording] = useState(false);
+  const supportRecorderRef = useRef(null);
+  const supportChunksRef = useRef([]);
   const [supportConversation, setSupportConversation] = useState(null);
   const [supportToken, setSupportToken] = useState("");
   const [supportMessages, setSupportMessages] = useState([]);
@@ -658,7 +663,7 @@ function App() {
         throw new Error(data?.error || t.genericError);
       }
 
-      setOrderResult({ ...data, payment_method: form.payment_method });
+      setOrderResult({ ...data, payment_method: form.payment_method, customer_phone: form.customer_phone.trim() });
       setCart([]);
       setRequestId(null);
       setCheckoutForm(initialForm);
@@ -1151,12 +1156,13 @@ function App() {
       const path = `${orderResult.order_id}/${crypto.randomUUID()}.${ext}`;
       const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(path, receiptFile, { upsert: false, contentType: receiptFile.type });
       if (uploadError) throw uploadError;
-      const { error: rowError } = await supabase.from("payment_receipts").insert({ order_id: orderResult.order_id, object_path: path });
+      const { error: rowError } = await supabase.from("payment_receipts").insert({ order_id: orderResult.order_id, object_path: path, note: receiptNote.trim() || null });
       if (rowError) {
         await supabase.storage.from("payment-receipts").remove([path]);
         throw rowError;
       }
       setReceiptFile(null);
+      setReceiptNote("");
       setReceiptMessage("تم إرسال الإيصال بنجاح. سيظهر في لوحة الإدارة للمراجعة.");
     } catch (err) {
       setReceiptMessage(err.message || "تعذر رفع الإيصال. حاول مرة أخرى.");
@@ -1464,7 +1470,7 @@ function App() {
               <div className="success-panel">
                 <div className="success-icon"><CheckCircle size={34} /></div>
                 <h3>{t.success}</h3>
-                <p>{rtl ? "الرقم المرجعي للطلب" : "Order reference"}: <strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong></p>
+                <div className="order-reference-save"><span>{rtl ? "احفظ رقمك المرجعي لمتابعة الطلب" : "Save your reference to track this order"}</span><strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong><button type="button" className="icon-btn" onClick={() => { const ref = formatOrderReference(orderResult.order_number); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(ref).then(() => setReceiptMessage(rtl ? "تم نسخ الرقم المرجعي." : "Reference copied.")); }}>{rtl ? "نسخ الرقم المرجعي" : "Copy reference"}</button><button type="button" className="icon-btn" onClick={() => { setTrackingNumber(formatOrderReference(orderResult.order_number)); setTrackingPhone(orderResult.customer_phone || ""); setCheckoutOpen(false); setBagOpen(false); setTimeout(() => document.getElementById("track-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }}>{rtl ? "تتبع حالة الطلب الآن" : "Track this order now"}</button></div>
                 <p className="small-note">{rtl ? "احتفظ بهذا الرقم، واستخدمه مع رقم الهاتف الذي أدخلته عند الشراء لتتبع حالة طلبك." : "Keep this reference. Use it with the phone number entered at checkout to track your order."}</p>
                 <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
@@ -1472,6 +1478,9 @@ function App() {
                   <form className="checkout-form" onSubmit={uploadPaymentReceipt}>
                     <label>إرفاق صورة إشعار الدفع (JPG / PNG / WEBP، حتى 5MB)
                       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" required onChange={e => setReceiptFile(e.target.files?.[0] || null)} />
+                    </label>
+                    <label>تعليق أو رقم العملية (اختياري)
+                      <textarea rows={2} maxLength={500} value={receiptNote} onChange={e => setReceiptNote(e.target.value)} placeholder="اكتب ملاحظة للإدارة أو رقم التحويل..." />
                     </label>
                     <button className="gold-btn full" type="submit" disabled={!receiptFile || receiptUploading}>{receiptUploading ? "جارٍ رفع الإيصال..." : "إرسال إثبات الدفع"}</button>
                     {receiptMessage && <p className="small-note">{receiptMessage}</p>}
