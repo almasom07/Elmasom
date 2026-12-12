@@ -267,21 +267,61 @@ function changeQty(cartId, delta) {
     {bagOpen && <div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setBagOpen(false)}}><aside className="drawer">
       <div className="drawer-head"><h2>{t.bag}</h2><button className="icon-btn" onClick={()=>setBagOpen(false)}><X/></button></div>
 
-{cart.length===0 ? <p className="notice">{t.empty}</p> : <>{cart.map(x=><div className="cart-row" key={x.cartId}>
-  <img src={(x.image_urls&&x.image_urls[0])||showcase}/>
-  <div className="cart-details">
-    <b>{x.name}</b>
-    <span>{money(x.price_usd)}</span>
-    <span>{lang === "ar" ? "اللون" : "Color"}: {x.selectedColor}</span>
-    <span>{lang === "ar" ? "المقاس" : "Size"}: {x.selectedSize}</span>
-    <div className="qty">
-      <button onClick={()=>changeQty(x.cartId,-1)}><Minus size={14}/></button>
-      <span>{x.qty}</span>
-      <button onClick={()=>changeQty(x.cartId,1)}><Plus size={14}/></button>
-    </div>
-  </div>
-</div>)}<div className="cart-total"><span>{t.subtotal}</span><b>{money(totalUsd)}</b></div><button className="gold-btn full" disabled>{t.checkout}</button><p className="small-note">{t.checkoutNote}</p></>}
-    </aside></div>}
-  </div>;
-}
 
+{cart.length===0 ? (
+  <p className="notice">{t.empty}</p>
+) : (
+  <>
+    {cart.map(x => (
+      <div className="cart-row" key={x.cartId}>
+        <img src={(x.image_urls && x.image_urls[0]) || showcase}/>
+
+        <div className="cart-details">
+          <b>{x.name}</b>
+          <span>{money(x.price_usd)}</span>
+
+          <span>
+            {lang === "ar" ? "اللون" : "Color"}: {x.selectedColor}
+          </span>
+
+          <span>
+            {lang === "ar" ? "المقاس" : "Size"}: {x.selectedSize}
+          </span>
+
+          <div className="qty">
+            <button onClick={() => changeQty(x.cartId, -1)}>
+              <Minus size={14}/>
+            </button>
+
+            <span>{x.qty}</span>
+
+            <button onClick={() => changeQty(x.cartId, 1)}>
+              <Plus size={14}/>
+            </button>
+
+            <button
+              onClick={() => setCart(old =>
+                old.filter(item => item.cartId !== x.cartId)
+              )}
+              title={lang === "ar" ? "حذف" : "Remove"}
+              style={{color: "#b42318", marginInlineStart: "10px"}}
+            >
+              <X size={16}/>
+            </button>
+          </div>
+        </div>
+      </div>
+    ))}
+
+    <div className="cart-total">
+      <span>{t.subtotal}</span>
+      <b>{money(totalUsd)}</b>
+    </div>
+
+    <button className="gold-btn full" disabled>
+      {t.checkout}
+    </button>
+
+    <p className="small-note">{t.checkoutNote}</p>
+  </>
+)}
