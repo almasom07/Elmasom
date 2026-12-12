@@ -263,6 +263,8 @@ function App() {
   const [cart, setCart] = useState([]);
   const [selectedOptions, setSelectedOptions] = useState({});
   const [bagOpen, setBagOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [quickViewImage, setQuickViewImage] = useState(0);
   const [error, setError] = useState("");
   const [categoryError, setCategoryError] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -1490,6 +1492,7 @@ function App() {
                           {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
                         </div>
                       )}
+                      <button className="quick-view-btn" type="button" onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
                       <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button>
                     </article>
                   );
@@ -1550,6 +1553,27 @@ function App() {
         <nav className="footer-links"><a href="#track-order">{rtl ? "تتبع الطلب" : "Track order"}</a><a href="#policies">{rtl ? "السياسات" : "Policies"}</a><a href="#contact">{rtl ? "تواصل معنا" : "Contact"}</a></nav>
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
+
+      {quickViewProduct && (
+        <div className="overlay quick-view-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setQuickViewProduct(null); }}>
+          <section className="quick-view-panel" role="dialog" aria-modal="true" aria-label={rtl ? "تفاصيل المنتج" : "Product details"}>
+            <button type="button" className="quick-view-close icon-btn" onClick={() => setQuickViewProduct(null)} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
+            <div className="quick-view-gallery">
+              <img className="quick-view-main-image" src={(quickViewProduct.image_urls || [])[quickViewImage] || showcase} alt={quickViewProduct.name}/>
+              {(quickViewProduct.image_urls || []).length > 1 && <div className="quick-view-thumbs">{quickViewProduct.image_urls.map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`}/></button>)}</div>}
+            </div>
+            <div className="quick-view-content">
+              <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{quickViewProduct.name}</h2>
+              <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
+              <p>{quickViewProduct.description || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
+              <div className="quick-view-stock">{Number(quickViewProduct.stock)>0 ? (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
+              {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>}
+              {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
+              <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{add(quickViewProduct); if(Number(quickViewProduct.stock)>0) setQuickViewProduct(null);}}>{t.add}<ShoppingBag size={17}/></button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {bagOpen && (
         <div className="overlay" onMouseDown={e => {
