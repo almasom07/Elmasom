@@ -322,7 +322,8 @@ function App() {
   const [productSaving, setProductSaving] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
   const [productImageFiles, setProductImageFiles] = useState([]);
-  const [productForm, setProductForm] = useState({ name: "", description: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true });
+  const emptyProductForm = { name: "", description: "", name_en: "", description_en: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true };
+  const [productForm, setProductForm] = useState(emptyProductForm);
 
   const t = copy[lang];
   const rtl = lang === "ar";
@@ -377,7 +378,17 @@ function App() {
 
   function getCategoryName(category) {
     if (!category) return "";
-    return rtl ? category.name : (categoryTranslations[category.slug] || category.name);
+    return rtl ? category.name : (category.name_en || categoryTranslations[category.slug] || category.name);
+  }
+
+  function getProductName(product) {
+    if (!product) return "";
+    return rtl ? (product.name || product.name_en || "") : (product.name_en || product.name || "");
+  }
+
+  function getProductDescription(product) {
+    if (!product) return "";
+    return rtl ? (product.description || product.description_en || "") : (product.description_en || product.description || "");
   }
 
   function money(usd) {
@@ -402,7 +413,7 @@ function App() {
       try {
         const [p, r, c] = await Promise.all([
           supabase.from("products")
-            .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id")
+            .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id")
             .eq("is_active", true)
             .order("created_at", { ascending: false }),
           supabase.from("exchange_rates")
@@ -412,7 +423,7 @@ function App() {
             .limit(1)
             .maybeSingle(),
           supabase.from("categories")
-            .select("id,name,slug,image_url")
+            .select("id,name,name_en,slug,image_url")
             .eq("is_active", true)
             .order("sort_order", { ascending: true })
         ]);
@@ -561,11 +572,11 @@ function App() {
   const filtered = useMemo(() => {
     const searchText = query.trim().toLowerCase();
     return products.filter(product => {
-      const matchesSearch = (product.name || "").toLowerCase().includes(searchText);
+      const matchesSearch = `${getProductName(product)} ${getProductDescription(product)} ${product.name || ""} ${product.name_en || ""}`.toLowerCase().includes(searchText);
       const matchesCategory = selectedCategory === "all" || product.category_id === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [products, query, selectedCategory]);
+  }, [products, query, selectedCategory, lang]);
 
   const totalUsd = cart.reduce((sum, item) => sum + Number(item.price_usd) * item.qty, 0);
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -900,7 +911,7 @@ function App() {
     setProductSaving(true);
     try {
       const { data, error } = await supabase.from("products")
-        .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id,is_active,created_at")
+        .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id,is_active,created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       setAdminProducts(data || []);
@@ -914,7 +925,7 @@ function App() {
   function resetProductForm() {
     setEditingProductId(null);
     setProductImageFiles([]);
-    setProductForm({ name: "", description: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true });
+    setProductForm(emptyProductForm);
   }
 
   function editProduct(product) {
@@ -923,6 +934,8 @@ function App() {
     setProductForm({
       name: product.name || "",
       description: product.description || "",
+      name_en: product.name_en || "",
+      description_en: product.description_en || "",
       price_usd: String(product.price_usd ?? ""),
       stock: String(product.stock ?? 0),
       category_id: product.category_id || "",
@@ -960,6 +973,8 @@ function App() {
       const payload = {
         name: productForm.name.trim(),
         description: productForm.description.trim() || null,
+        name_en: productForm.name_en.trim() || null,
+        description_en: productForm.description_en.trim() || null,
         price_usd: price,
         stock,
         category_id: productForm.category_id || null,
@@ -976,7 +991,7 @@ function App() {
       setAdminProducts(old => editingProductId ? old.map(p => p.id === editingProductId ? result.data : p) : [result.data, ...old]);
       resetProductForm();
       setAdminError(rtl ? "تم حفظ المنتج بنجاح." : "Product saved successfully.");
-      const { data: liveProducts } = await supabase.from("products").select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id").eq("is_active", true).order("created_at", { ascending: false });
+      const { data: liveProducts } = await supabase.from("products").select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id").eq("is_active", true).order("created_at", { ascending: false });
       if (liveProducts) setProducts(liveProducts);
     } catch (err) {
       setAdminError(err.message || (rtl ? "تعذر حفظ المنتج" : "Could not save product"));
@@ -1477,12 +1492,12 @@ function App() {
                   return (
                     <article className="product" key={product.id}>
                       <div className="product-photo">
-                        <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={product.name} loading="lazy" />
+                        <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={getProductName(product)} loading="lazy" />
                         <button className="favorite-btn" type="button" aria-label="Favorite"><Heart size={19}/></button>
                         {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
                       </div>
                       <div className="product-info">
-                        <div><h3>{product.name}</h3><p>{product.description || " "}</p></div>
+                        <div><h3>{getProductName(product)}</h3><p>{getProductDescription(product) || " "}</p></div>
                       </div>
                       <div className="product-price">{money(product.price_usd)}</div>
                       <div className="meta"><span>{t.stock}: {product.stock}</span><span className={Number(product.stock)>0 ? "stock-available":"stock-empty"}>{Number(product.stock)>0 ? (rtl?"متوفر":"Available") : (rtl?"غير متوفر":"Unavailable")}</span></div>
@@ -1559,13 +1574,13 @@ function App() {
           <section className="quick-view-panel" role="dialog" aria-modal="true" aria-label={rtl ? "تفاصيل المنتج" : "Product details"}>
             <button type="button" className="quick-view-close icon-btn" onClick={() => setQuickViewProduct(null)} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
             <div className="quick-view-gallery">
-              <img className="quick-view-main-image" src={(quickViewProduct.image_urls || [])[quickViewImage] || showcase} alt={quickViewProduct.name}/>
+              <img className="quick-view-main-image" src={(quickViewProduct.image_urls || [])[quickViewImage] || showcase} alt={getProductName(quickViewProduct)}/>
               {(quickViewProduct.image_urls || []).length > 1 && <div className="quick-view-thumbs">{quickViewProduct.image_urls.map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`}/></button>)}</div>}
             </div>
             <div className="quick-view-content">
-              <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{quickViewProduct.name}</h2>
+              <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{getProductName(quickViewProduct)}</h2>
               <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
-              <p>{quickViewProduct.description || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
+              <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className="quick-view-stock">{Number(quickViewProduct.stock)>0 ? (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
               {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>}
               {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
@@ -1590,9 +1605,9 @@ function App() {
                 <div className="cart-items">
                   {cart.map(item => (
                     <div className="cart-row" key={item.cartId}>
-                      <img src={(item.image_urls && item.image_urls[0]) || showcase} alt={item.name} />
+                      <img src={(item.image_urls && item.image_urls[0]) || showcase} alt={getProductName(item)} />
                       <div className="cart-details">
-                        <b>{item.name}</b>
+                        <b>{getProductName(item)}</b>
                         <span>{money(item.price_usd)}</span>
                         {item.selectedColor && <span>{t.color}: {item.selectedColor}</span>}
                         {item.selectedSize && <span>{t.size}: {item.selectedSize}</span>}
@@ -1780,11 +1795,17 @@ function App() {
                   <section className="product-admin-panel">
                     <h3>{rtl ? "إضافة وتعديل المنتجات" : "Add and edit products"}</h3>
                     <form className="checkout-form" onSubmit={saveProduct}>
-                      <label>{rtl ? "اسم المنتج" : "Product name"}
+                      <label>{rtl ? "اسم المنتج بالعربية" : "Product name (Arabic)"}
                         <input required maxLength={160} value={productForm.name} onChange={e => setProductForm(v => ({ ...v, name: e.target.value }))} />
                       </label>
-                      <label>{rtl ? "وصف المنتج" : "Description"}
+                      <label>{rtl ? "وصف المنتج بالعربية" : "Product description (Arabic)"}
                         <textarea rows={2} maxLength={1200} value={productForm.description} onChange={e => setProductForm(v => ({ ...v, description: e.target.value }))} />
+                      </label>
+                      <label>{rtl ? "اسم المنتج بالإنجليزية" : "Product name (English)"}
+                        <input maxLength={160} value={productForm.name_en} onChange={e => setProductForm(v => ({ ...v, name_en: e.target.value }))} />
+                      </label>
+                      <label>{rtl ? "وصف المنتج بالإنجليزية" : "Product description (English)"}
+                        <textarea rows={2} maxLength={1200} value={productForm.description_en} onChange={e => setProductForm(v => ({ ...v, description_en: e.target.value }))} />
                       </label>
                       <div className="product-admin-grid">
                         <label>{rtl ? "السعر بالدولار" : "Price (USD)"}
@@ -1797,7 +1818,7 @@ function App() {
                       <label>{rtl ? "القسم" : "Category"}
                         <select value={productForm.category_id} onChange={e => setProductForm(v => ({ ...v, category_id: e.target.value }))}>
                           <option value="">{rtl ? "بدون قسم" : "No category"}</option>
-                          {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
+                          {categories.map(category => <option key={category.id} value={category.id}>{getCategoryName(category)}</option>)}
                         </select>
                       </label>
                       <label>{rtl ? "المقاسات (افصل بينها بفاصلة)" : "Sizes (comma separated)"}
@@ -1823,7 +1844,7 @@ function App() {
                       <div className="admin-product-row" key={product.id}>
                         <img src={product.image_urls?.[0] || showcase} alt={product.name} />
                         <div className="admin-product-details">
-                          <b>{product.name}</b>
+                          <b>{getProductName(product)}</b>
                           <span>${Number(product.price_usd).toFixed(2)} · {rtl ? "الكمية" : "Stock"}: {product.stock}</span>
                           <span>{product.is_active ? (rtl ? "ظاهر" : "Active") : (rtl ? "مخفي" : "Hidden")}</span>
                         </div>
