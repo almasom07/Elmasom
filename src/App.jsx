@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
-  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, Bike, CreditCard,
+  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, CreditCard,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
   Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2,
   Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail
@@ -1249,7 +1249,7 @@ function App() {
           <i />
           <button type="button" onClick={() => setSupportInfo("payment")}><ShieldCheck size={16} /> {rtl ? "الدفع الآمن" : "Secure payment"}</button>
           <i />
-          <button type="button" onClick={() => setSupportInfo("delivery")}><Bike size={18} /> {rtl ? "بودا" : "Boda"}</button>
+          <button type="button" onClick={() => setSupportInfo("delivery")}><span className="motorbike-mark" aria-hidden="true">🏍️</span> {rtl ? "بودا" : "Boda"}</button>
         </div>
         <button className="top-language" onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={17} /> {lang === "ar" ? "العربية" : "English"}⌄</button>
       </div>
@@ -1553,7 +1553,7 @@ function App() {
         </div>
       )}
       {supportInfo && (
-        <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSupportInfo(""); }}><aside className="drawer support-drawer"><div className="drawer-head"><h2>{supportInfo === "payment" ? <><ShieldCheck/> {rtl ? "طرق الدفع الآمنة" : "Secure payment methods"}</> : <><Bike/> {rtl ? "الشحن عبر بودا" : "Boda delivery"}</>}</h2><button className="icon-btn" onClick={() => setSupportInfo("")}><X/></button></div>{supportInfo === "payment" ? <div className="payment-method-list"><p><CreditCard/> {rtl ? "الدفع عند الاستلام" : "Cash on delivery"}</p><p><ShieldCheck/> {rtl ? "تحويل بنكي – بنك الخرطوم" : "Bank transfer – Bank of Khartoum"}</p><p><CreditCard/> {rtl ? "موبايل موني" : "Mobile Money"}</p><p><CreditCard/> Binance Pay</p><p><CreditCard/> USDT TRC20</p><small>{rtl ? "لن نعرض أرقام الحسابات أو بيانات التحويل في هذه النافذة." : "Account numbers and transfer details are not displayed here."}</small></div> : <div className="payment-method-list"><p><Bike size={28}/> <strong>{rtl ? "بودا – توصيل بالدراجة النارية" : "Boda – motorbike delivery"}</strong></p><small>{rtl ? "تُحدد إمكانية ورسوم التوصيل حسب المنطقة عند تأكيد الطلب." : "Availability and delivery fees are confirmed based on your location."}</small></div>}</aside></div>
+        <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSupportInfo(""); }}><aside className="drawer support-drawer"><div className="drawer-head"><h2>{supportInfo === "payment" ? <><ShieldCheck/> {rtl ? "طرق الدفع الآمنة" : "Secure payment methods"}</> : <><span className="motorbike-mark" aria-hidden="true">🏍️</span> {rtl ? "الشحن عبر بودا" : "Boda delivery"}</>}</h2><button className="icon-btn" onClick={() => setSupportInfo("")}><X/></button></div>{supportInfo === "payment" ? <div className="payment-method-list"><p><CreditCard/> {rtl ? "الدفع عند الاستلام" : "Cash on delivery"}</p><p><ShieldCheck/> {rtl ? "تحويل بنكي – بنك الخرطوم" : "Bank transfer – Bank of Khartoum"}</p><p><CreditCard/> {rtl ? "موبايل موني" : "Mobile Money"}</p><p><CreditCard/> Binance Pay</p><p><CreditCard/> USDT TRC20</p><small>{rtl ? "لن نعرض أرقام الحسابات أو بيانات التحويل في هذه النافذة." : "Account numbers and transfer details are not displayed here."}</small></div> : <div className="payment-method-list"><p><span className="motorbike-mark large" aria-hidden="true">🏍️</span> <strong>{rtl ? "بودا – توصيل بالدراجة النارية" : "Boda – motorbike delivery"}</strong></p><small>{rtl ? "تُحدد إمكانية ورسوم التوصيل حسب المنطقة عند تأكيد الطلب." : "Availability and delivery fees are confirmed based on your location."}</small></div>}</aside></div>
       )}
 
       {adminOpen && (
