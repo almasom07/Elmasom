@@ -1,4 +1,3 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -16,6 +15,51 @@ const supabase = supabaseUrl && supabaseKey
 
 const showcase =
   "https://ncpuhzhitamycnfsvosh.supabase.co/storage/v1/object/public/products/Elmasom%20Store%20Premium%20T-Shirt%20Showcase.png";
+
+const initialForm = {
+  customer_name: "",
+  customer_phone: "",
+  customer_email: "",
+  delivery_city: "",
+  delivery_address: "",
+  payment_method: "cash_on_delivery"
+};
+
+const orderStatuses = [
+  "pending", "confirmed", "processing", "shipped", "delivered", "cancelled"
+];
+
+const statusLabels = {
+  pending: "قيد الانتظار",
+  confirmed: "تم التأكيد",
+  processing: "قيد التجهيز",
+  shipped: "تم الشحن",
+  delivered: "تم التسليم",
+  cancelled: "ملغي"
+};
+
+const statusLabelsEn = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled"
+};
+
+const paymentLabels = {
+  pending: "قيد الانتظار",
+  paid: "تم الدفع",
+  failed: "فشل الدفع",
+  refunded: "تم رد المبلغ"
+};
+
+const paymentLabelsEn = {
+  pending: "Pending",
+  paid: "Paid",
+  failed: "Failed",
+  refunded: "Refunded"
+};
 
 const categoryTranslations = {
   "mens-clothing": "Men's Clothing",
@@ -154,70 +198,20 @@ const copy = {
   }
 };
 
-const initialForm = {
-  customer_name: "",
-  customer_phone: "",
-  customer_email: "",
-  delivery_city: "",
-  delivery_address: "",
-  payment_method: "cash_on_delivery"
-};
-
-const orderStatuses = [
-  "pending", "confirmed", "processing", "shipped", "delivered", "cancelled"
-];
-
-const statusLabels = {
-  pending: "قيد الانتظار",
-  confirmed: "تم التأكيد",
-  processing: "قيد التجهيز",
-  shipped: "تم الشحن",
-  delivered: "تم التسليم",
-  cancelled: "ملغي"
-};
-
-const statusLabelsEn = {
-  pending: "Pending",
-  confirmed: "Confirmed",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled"
-};
-
-const paymentLabels = {
-  pending: "قيد الانتظار",
-  paid: "تم الدفع",
-  failed: "فشل الدفع",
-  refunded: "تم رد المبلغ"
-};
-
-const paymentLabelsEn = {
-  pending: "Pending",
-  paid: "Paid",
-  failed: "Failed",
-  refunded: "Refunded"
-};
-
-export default function App() {
+function App() {
   const [lang, setLang] = useState("ar");
   const [currency, setCurrency] = useState("USD");
-
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
-
   const [rate, setRate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
-
   const [cart, setCart] = useState([]);
   const [selectedOptions, setSelectedOptions] = useState({});
   const [bagOpen, setBagOpen] = useState(false);
-
   const [error, setError] = useState("");
   const [categoryError, setCategoryError] = useState("");
-
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
@@ -225,7 +219,6 @@ export default function App() {
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
 
-  // Admin state
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
@@ -242,70 +235,59 @@ export default function App() {
 
   const t = copy[lang];
   const rtl = lang === "ar";
-  const adminArabic = rtl;
-
-  const adminText = {
-    login: adminArabic ? "دخول المدير" : "Admin login",
-    dashboard: adminArabic ? "لوحة الإدارة" : "Admin dashboard",
-    email: adminArabic ? "البريد الإلكتروني" : "Email",
-    password: adminArabic ? "كلمة المرور" : "Password",
-    signIn: adminArabic ? "تسجيل الدخول" : "Sign in",
-    logout: adminArabic ? "تسجيل الخروج" : "Log out",
-    refresh: adminArabic ? "تحديث الطلبات" : "Refresh orders",
-    fee: adminArabic ? "رسوم التوصيل بالدولار" : "Delivery fee in USD",
-    saveFee: adminArabic ? "حفظ الرسوم والإجمالي" : "Save fee and total",
-    status: adminArabic ? "حالة الطلب" : "Order status",
-    payment: adminArabic ? "حالة الدفع" : "Payment status",
-    markPaid: adminArabic ? "تأكيد استلام الدفع" : "Confirm payment received",
-    cancelOrder: adminArabic ? "إلغاء الطلب الآن" : "Cancel order now",
-    deleteCancelled: adminArabic ? "حذف الطلب نهائياً" : "Delete order permanently",
-    confirmDelete: adminArabic
-      ? "هل أنت متأكد من حذف هذا الطلب نهائياً؟ لا يمكن التراجع."
-      : "Permanently delete this order? This cannot be undone.",
-    deleted: adminArabic ? "تم حذف الطلب نهائياً." : "Order permanently deleted.",
-    cancelledNotice: adminArabic
-      ? "هذا الطلب ملغي ولا يمكن إعادة تفعيله."
-      : "This order is cancelled and cannot be reactivated.",
-    paidCancelNotice: adminArabic
-      ? "لا يمكن إلغاء طلب مدفوع قبل معالجة استرداد المبلغ."
-      : "A paid order cannot be cancelled before its refund is handled.",
-    noOrders: adminArabic ? "لا توجد طلبات." : "No orders found.",
-    customer: adminArabic ? "بيانات العميل" : "Customer",
-    address: adminArabic ? "عنوان التوصيل" : "Delivery address",
-    items: adminArabic ? "المنتجات" : "Items",
-    subtotal: adminArabic ? "مجموع المنتجات" : "Products subtotal",
-    total: adminArabic ? "الإجمالي النهائي" : "Final total",
-    deliveryPending: adminArabic ? "لم تحدد رسوم التوصيل بعد" : "Delivery fee not set",
-    filter: adminArabic ? "تصفية الطلبات" : "Filter orders",
-    all: adminArabic ? "كل الطلبات" : "All orders",
-    confirmCancel: adminArabic
-      ? "هل تريد إلغاء هذا الطلب؟ ستتم إعادة المخزون تلقائياً."
-      : "Cancel this order? Stock will be restored automatically.",
-    confirmPaid: adminArabic
-      ? "هل تحققت بنفسك من وصول المبلغ؟"
-      : "Have you personally verified that the payment arrived?",
-    feeRequired: adminArabic ? "أدخل رسوم توصيل صحيحة." : "Enter a valid delivery fee.",
-    paymentMissing: adminArabic
-      ? "لم يتم العثور على سجل دفع لهذا الطلب."
-      : "No payment record found for this order.",
-    adminOnly: adminArabic
-      ? "هذا الحساب ليس لديه صلاحية المدير."
-      : "This account is not an administrator.",
-    cancelledStage: adminArabic
-      ? "لا يمكن إلغاء الطلب في هذه المرحلة."
-      : "This order cannot be cancelled at this stage."
-  };
-
   const currentStatusLabels = rtl ? statusLabels : statusLabelsEn;
   const currentPaymentLabels = rtl ? paymentLabels : paymentLabelsEn;
 
+  const adminText = {
+    login: rtl ? "دخول المدير" : "Admin login",
+    dashboard: rtl ? "لوحة الإدارة" : "Admin dashboard",
+    email: rtl ? "البريد الإلكتروني" : "Email",
+    password: rtl ? "كلمة المرور" : "Password",
+    signIn: rtl ? "تسجيل الدخول" : "Sign in",
+    logout: rtl ? "تسجيل الخروج" : "Log out",
+    refresh: rtl ? "تحديث الطلبات" : "Refresh orders",
+    fee: rtl ? "رسوم التوصيل بالدولار" : "Delivery fee in USD",
+    saveFee: rtl ? "حفظ الرسوم والإجمالي" : "Save fee and total",
+    status: rtl ? "حالة الطلب" : "Order status",
+    payment: rtl ? "حالة الدفع" : "Payment status",
+    markPaid: rtl ? "تأكيد استلام الدفع" : "Confirm payment received",
+    cancelOrder: rtl ? "إلغاء الطلب الآن" : "Cancel order now",
+    deleteCancelled: rtl ? "حذف الطلب نهائياً" : "Delete order permanently",
+    confirmDelete: rtl ? "هل أنت متأكد من حذف هذا الطلب نهائياً؟ لا يمكن التراجع." : "Permanently delete this order? This cannot be undone.",
+    deleted: rtl ? "تم حذف الطلب نهائياً." : "Order permanently deleted.",
+    cancelledNotice: rtl ? "هذا الطلب ملغي ولا يمكن إعادة تفعيله." : "This order is cancelled and cannot be reactivated.",
+    paidCancelNotice: rtl ? "لا يمكن إلغاء طلب مدفوع قبل معالجة استرداد المبلغ." : "A paid order cannot be cancelled before its refund is handled.",
+    noOrders: rtl ? "لا توجد طلبات." : "No orders found.",
+    customer: rtl ? "بيانات العميل" : "Customer",
+    address: rtl ? "عنوان التوصيل" : "Delivery address",
+    items: rtl ? "المنتجات" : "Items",
+    subtotal: rtl ? "مجموع المنتجات" : "Products subtotal",
+    total: rtl ? "الإجمالي النهائي" : "Final total",
+    deliveryPending: rtl ? "لم تحدد رسوم التوصيل بعد" : "Delivery fee not set",
+    filter: rtl ? "تصفية الطلبات" : "Filter orders",
+    all: rtl ? "كل الطلبات" : "All orders",
+    confirmCancel: rtl ? "هل تريد إلغاء هذا الطلب؟ ستتم إعادة المخزون تلقائياً." : "Cancel this order? Stock will be restored automatically.",
+    confirmPaid: rtl ? "هل تحققت بنفسك من وصول المبلغ؟" : "Have you personally verified that the payment arrived?",
+    feeRequired: rtl ? "أدخل رسوم توصيل صحيحة." : "Enter a valid delivery fee.",
+    paymentMissing: rtl ? "لم يتم العثور على سجل دفع لهذا الطلب." : "No payment record found for this order.",
+    adminOnly: rtl ? "هذا الحساب ليس لديه صلاحية المدير." : "This account is not an administrator.",
+    cancelledStage: rtl ? "لا يمكن إلغاء الطلب في هذه المرحلة." : "This order cannot be cancelled at this stage."
+  };
+
   function getCategoryName(category) {
     if (!category) return "";
-    if (rtl) return category.name;
-    return categoryTranslations[category.slug] || category.name;
+    return rtl ? category.name : (categoryTranslations[category.slug] || category.name);
   }
 
-  // Load products, exchange rate and categories.
+  function money(usd) {
+    const amount = Number(usd) || 0;
+    if (currency === "SSP") {
+      if (!rate) return t.rateMissing;
+      return "SSP " + (amount * rate).toLocaleString(undefined, { maximumFractionDigits: 0 });
+    }
+    return "$" + amount.toFixed(2);
+  }
+
   useEffect(() => {
     let alive = true;
 
@@ -318,40 +300,30 @@ export default function App() {
 
       try {
         const [p, r, c] = await Promise.all([
-          supabase
-            .from("products")
+          supabase.from("products")
             .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id")
             .eq("is_active", true)
             .order("created_at", { ascending: false }),
-
-          supabase
-            .from("exchange_rates")
+          supabase.from("exchange_rates")
             .select("usd_to_ssp")
             .eq("is_active", true)
             .order("updated_at", { ascending: false })
             .limit(1)
             .maybeSingle(),
-
-          supabase
-            .from("categories")
+          supabase.from("categories")
             .select("id,name,slug,image_url")
             .eq("is_active", true)
             .order("sort_order", { ascending: true })
         ]);
 
         if (!alive) return;
-
         if (p.error) setError(p.error.message);
         else setProducts(p.data || []);
 
-        if (r.error) {
-          console.error("Exchange rate loading error:", r.error.message);
-        } else if (r.data) {
-          setRate(Number(r.data.usd_to_ssp));
-        }
+        if (r.error) console.error("Exchange rate:", r.error.message);
+        else if (r.data) setRate(Number(r.data.usd_to_ssp));
 
         if (c.error) {
-          console.error("Categories loading error:", c.error.message);
           setCategoryError(c.error.message);
           setCategories([]);
         } else {
@@ -365,88 +337,63 @@ export default function App() {
     }
 
     load();
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, []);
 
-  // Search and category filtering work together.
   const filtered = useMemo(() => {
     const searchText = query.trim().toLowerCase();
-
     return products.filter(product => {
-      const matchesSearch = (product.name || "")
-        .toLowerCase()
-        .includes(searchText);
-
-      const matchesCategory =
-        selectedCategory === "all" ||
-        product.category_id === selectedCategory;
-
+      const matchesSearch = (product.name || "").toLowerCase().includes(searchText);
+      const matchesCategory = selectedCategory === "all" || product.category_id === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [products, query, selectedCategory]);
 
-  const totalUsd = cart.reduce(
-    (sum, item) => sum + Number(item.price_usd) * item.qty,
-    0
-  );
-
-  function money(usd) {
-    const amount = Number(usd);
-
-    if (currency === "SSP") {
-      if (!rate) return t.rateMissing;
-
-      return "SSP " + (amount * rate).toLocaleString(undefined, {
-        maximumFractionDigits: 0
-      });
-    }
-
-    return "$" + amount.toFixed(2);
-  }
+  const totalUsd = cart.reduce((sum, item) => sum + Number(item.price_usd) * item.qty, 0);
+  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
   function add(product) {
     if (Number(product.stock) <= 0) return;
 
     const options = selectedOptions[product.id] || {};
+    const colors = product.colors || [];
+    const sizes = product.sizes || [];
 
-    if (!options.color || !options.size) {
-      alert(rtl
-        ? "يرجى اختيار اللون والمقاس أولاً"
-        : "Please select a color and size first");
+    if (colors.length && !options.color) {
+      alert(rtl ? "يرجى اختيار اللون أولاً" : "Please select a color first");
       return;
     }
+
+    if (sizes.length && !options.size) {
+      alert(rtl ? "يرجى اختيار المقاس أولاً" : "Please select a size first");
+      return;
+    }
+
+    const selectedColor = options.color || "";
+    const selectedSize = options.size || "";
+    const cartId = `${product.id}-${selectedColor}-${selectedSize}`;
 
     const totalInCart = cart
       .filter(item => item.id === product.id)
       .reduce((sum, item) => sum + item.qty, 0);
 
     if (totalInCart >= Number(product.stock)) {
-      alert(rtl
-        ? "وصلت إلى الحد الأقصى للمخزون المتاح"
-        : "Maximum available stock reached");
+      alert(rtl ? "وصلت إلى الحد الأقصى للمخزون المتاح" : "Maximum available stock reached");
       return;
     }
 
-    const cartId = `${product.id}-${options.color}-${options.size}`;
-
     setCart(old => {
       const found = old.find(item => item.cartId === cartId);
-
       if (found) {
         return old.map(item =>
-          item.cartId === cartId
-            ? { ...item, qty: item.qty + 1 }
-            : item
+          item.cartId === cartId ? { ...item, qty: item.qty + 1 } : item
         );
       }
-
       return [...old, {
         ...product,
         cartId,
-        selectedColor: options.color,
-        selectedSize: options.size,
+        selectedColor,
+        selectedSize,
         qty: 1
       }];
     });
@@ -465,15 +412,9 @@ export default function App() {
 
       const maxQty = Math.max(1, Number(item.stock) - otherQty);
 
-      return old.map(x =>
-        x.cartId === cartId
-          ? {
-              ...x,
-              qty: delta > 0
-                ? Math.min(x.qty + delta, maxQty)
-                : Math.max(1, x.qty + delta)
-            }
-          : x
+      return old.map(x => x.cartId === cartId
+        ? { ...x, qty: delta > 0 ? Math.min(x.qty + delta, maxQty) : Math.max(1, x.qty + delta) }
+        : x
       );
     });
   }
@@ -499,11 +440,12 @@ export default function App() {
     }
 
     const form = checkoutForm;
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.customer_email.trim());
 
     if (
       form.customer_name.trim().length < 2 ||
       form.customer_phone.trim().length < 5 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.customer_email.trim()) ||
+      !validEmail ||
       form.delivery_city.trim().length < 2 ||
       form.delivery_address.trim().length < 5
     ) {
@@ -533,19 +475,17 @@ export default function App() {
       items: cart.map(item => ({
         product_id: item.id,
         quantity: item.qty,
-        size: item.selectedSize,
-        color: item.selectedColor
+        size: item.selectedSize || null,
+        color: item.selectedColor || null
       }))
     };
 
     try {
-      const { data, error: functionError } =
-        await supabase.functions.invoke("create-order", {
-          body: payload
-        });
+      const { data, error: functionError } = await supabase.functions.invoke("create-order", {
+        body: payload
+      });
 
       if (functionError) throw functionError;
-
       if (!data || data.success !== true || !data.order_number) {
         throw new Error(data?.error || t.genericError);
       }
@@ -559,11 +499,7 @@ export default function App() {
         const ordered = cart
           .filter(item => item.id === product.id)
           .reduce((sum, item) => sum + item.qty, 0);
-
-        return {
-          ...product,
-          stock: Math.max(0, Number(product.stock) - ordered)
-        };
+        return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };
       }));
     } catch (err) {
       console.error("Checkout error:", err);
@@ -575,15 +511,12 @@ export default function App() {
 
   async function loadAdminOrders() {
     if (!supabase || !adminAllowed) return;
-
     setAdminLoading(true);
     setAdminError("");
 
     try {
       const { data: orders, error: ordersError } = await supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .from("orders").select("*").order("created_at", { ascending: false });
 
       if (ordersError) throw ordersError;
 
@@ -598,7 +531,6 @@ export default function App() {
       }
 
       const ids = orderList.map(order => order.id);
-
       const [itemsResult, paymentsResult] = await Promise.all([
         supabase.from("order_items").select("*").in("order_id", ids),
         supabase.from("payments").select("*").in("order_id", ids)
@@ -645,16 +577,13 @@ export default function App() {
     setAdminError("");
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data, error: loginError } = await supabase.auth.signInWithPassword({
         email: adminEmail.trim(),
         password: adminPassword
       });
+      if (loginError) throw loginError;
 
-      if (error) throw error;
-
-      const { data: allowed, error: roleError } =
-        await supabase.rpc("is_admin");
-
+      const { data: allowed, error: roleError } = await supabase.rpc("is_admin");
       if (roleError) throw roleError;
 
       if (allowed !== true) {
@@ -668,10 +597,7 @@ export default function App() {
       setAdminOpen(true);
 
       const { data: orders, error: ordersError } = await supabase
-        .from("orders")
-        .select("*")
-        .order("created_at", { ascending: false });
-
+        .from("orders").select("*").order("created_at", { ascending: false });
       if (ordersError) throw ordersError;
 
       const orderList = orders || [];
@@ -679,7 +605,6 @@ export default function App() {
 
       if (orderList.length) {
         const ids = orderList.map(order => order.id);
-
         const [itemsResult, paymentsResult] = await Promise.all([
           supabase.from("order_items").select("*").in("order_id", ids),
           supabase.from("payments").select("*").in("order_id", ids)
@@ -704,9 +629,7 @@ export default function App() {
 
         const fees = {};
         orderList.forEach(order => {
-          if (order.delivery_fee_usd != null) {
-            fees[order.id] = String(order.delivery_fee_usd);
-          }
+          if (order.delivery_fee_usd != null) fees[order.id] = String(order.delivery_fee_usd);
         });
         setAdminFees(fees);
       } else {
@@ -726,7 +649,6 @@ export default function App() {
 
   async function adminLogout() {
     if (supabase) await supabase.auth.signOut();
-
     setAdminUser(null);
     setAdminAllowed(false);
     setAdminOpen(false);
@@ -762,32 +684,22 @@ export default function App() {
         ? totalUsd * Number(order.exchange_rate || 0)
         : null;
 
-      const { error: orderError } = await supabase
-        .from("orders")
-        .update({
-          delivery_fee_usd: fee,
-          total_usd: totalUsd,
-          total_local: totalLocal
-        })
-        .eq("id", order.id);
+      const { error: orderError } = await supabase.from("orders").update({
+        delivery_fee_usd: fee,
+        total_usd: totalUsd,
+        total_local: totalLocal
+      }).eq("id", order.id);
 
       if (orderError) throw orderError;
 
       const paymentAmount = order.currency === "SSP" ? totalLocal : totalUsd;
-
-      const { error: paymentError } = await supabase
-        .from("payments")
-        .update({
-          amount: paymentAmount,
-          currency: order.currency
-        })
-        .eq("order_id", order.id)
-        .eq("status", "pending");
+      const { error: paymentError } = await supabase.from("payments").update({
+        amount: paymentAmount,
+        currency: order.currency
+      }).eq("order_id", order.id).eq("status", "pending");
 
       if (paymentError) {
-        throw new Error(
-          "تم تحديث الطلب، لكن تعذر تحديث سجل الدفع: " + paymentError.message
-        );
+        throw new Error("تم تحديث الطلب، لكن تعذر تحديث سجل الدفع: " + paymentError.message);
       }
 
       await loadAdminOrders();
@@ -801,27 +713,25 @@ export default function App() {
   async function updateOrderStatus(order, nextStatus) {
     if (!orderStatuses.includes(nextStatus)) return;
 
-    if (order.status === "cancelled" && nextStatus !== "cancelled") {
+    // Cancellation must go through cancelOrder so paid orders cannot be cancelled.
+    if (nextStatus === "cancelled") {
+      await cancelOrder(order);
+      return;
+    }
+
+    if (order.status === "cancelled") {
       setAdminError(adminText.cancelledNotice);
       return;
     }
 
     if (nextStatus === order.status) return;
 
-    if (
-      nextStatus === "cancelled" &&
-      !window.confirm(adminText.confirmCancel)
-    ) return;
-
     setAdminUpdating(order.id);
     setAdminError("");
 
     try {
       const { error: updateError } = await supabase
-        .from("orders")
-        .update({ status: nextStatus })
-        .eq("id", order.id);
-
+        .from("orders").update({ status: nextStatus }).eq("id", order.id);
       if (updateError) throw updateError;
       await loadAdminOrders();
     } catch (err) {
@@ -835,9 +745,7 @@ export default function App() {
     if (!order || order.status === "cancelled") return;
 
     const payments = adminPayments[order.id] || [];
-    const hasPaidPayment = payments.some(p => p.status === "paid");
-
-    if (hasPaidPayment) {
+    if (payments.some(payment => payment.status === "paid")) {
       setAdminError(adminText.paidCancelNotice);
       return;
     }
@@ -846,6 +754,8 @@ export default function App() {
       setAdminError(adminText.cancelledStage);
       return;
     }
+
+    if (!window.confirm(adminText.confirmCancel)) return;
 
     setAdminUpdating(order.id);
     setAdminError("");
@@ -860,22 +770,14 @@ export default function App() {
         .maybeSingle();
 
       if (cancelError) throw cancelError;
-
-      if (!data) {
-        throw new Error(
-          adminArabic
-            ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
-            : "Order was not cancelled. Its status may have changed; refresh orders."
-        );
-      }
+      if (!data) throw new Error(rtl
+        ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
+        : "Order was not cancelled. Its status may have changed; refresh orders.");
 
       await loadAdminOrders();
-
-      setAdminError(
-        adminArabic
-          ? `تم إلغاء الطلب رقم ${order.order_number} وإعادة المخزون تلقائياً.`
-          : `Order #${order.order_number} was cancelled and stock was restored automatically.`
-      );
+      setAdminError(rtl
+        ? `تم إلغاء الطلب رقم ${order.order_number} وإعادة المخزون تلقائياً.`
+        : `Order #${order.order_number} was cancelled and stock was restored automatically.`);
     } catch (err) {
       setAdminError(err.message || "Could not cancel order");
     } finally {
@@ -892,22 +794,16 @@ export default function App() {
 
     try {
       const { data, error: deleteError } = await supabase
-        .from("orders")
-        .delete()
+        .from("orders").delete()
         .eq("id", order.id)
         .eq("status", "cancelled")
         .select("id")
         .maybeSingle();
 
       if (deleteError) throw deleteError;
-
-      if (!data) {
-        throw new Error(
-          adminArabic
-            ? "تعذر حذف الطلب. حدّث القائمة وحاول مجدداً."
-            : "Order was not deleted. Refresh and try again."
-        );
-      }
+      if (!data) throw new Error(rtl
+        ? "تعذر حذف الطلب. حدّث القائمة وحاول مجدداً."
+        : "Order was not deleted. Refresh and try again.");
 
       await loadAdminOrders();
       setAdminError(adminText.deleted);
@@ -923,7 +819,7 @@ export default function App() {
     if (!window.confirm(adminText.confirmPaid)) return;
 
     const payments = adminPayments[order.id] || [];
-    const pending = payments.filter(p => p.status === "pending");
+    const pending = payments.filter(payment => payment.status === "pending");
 
     if (!pending.length) {
       setAdminError(adminText.paymentMissing);
@@ -936,14 +832,10 @@ export default function App() {
     try {
       for (const payment of pending) {
         const { error: paymentError } = await supabase
-          .from("payments")
-          .update({ status: "paid" })
-          .eq("id", payment.id)
-          .eq("status", "pending");
-
+          .from("payments").update({ status: "paid" })
+          .eq("id", payment.id).eq("status", "pending");
         if (paymentError) throw paymentError;
       }
-
       await loadAdminOrders();
     } catch (err) {
       setAdminError(err.message || "Could not update payment");
@@ -957,11 +849,7 @@ export default function App() {
     : adminOrders.filter(order => order.status === adminStatusFilter);
 
   return (
-    <div
-      dir={rtl ? "rtl" : "ltr"}
-      lang={lang}
-      className={rtl ? "app rtl" : "app"}
-    >
+    <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
       <div className="announcement">{t.announcement}</div>
 
       <header className="header">
@@ -972,47 +860,28 @@ export default function App() {
 
         <nav>
           {t.nav.map((item, index) => (
-            <a
-              key={item}
-              href={["#home", "#shop", "#about", "#contact"][index]}
-            >
-              {item}
-            </a>
+            <a key={item} href={["#home", "#shop", "#about", "#contact"][index]}>{item}</a>
           ))}
         </nav>
 
         <div className="actions">
-          <button
-            className="icon-btn"
-            aria-label="Toggle language"
-            onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-          >
-            <Globe size={17} />
-            <span>{lang === "ar" ? "EN" : "عربي"}</span>
+          <button className="icon-btn language-btn" onClick={() => setLang(lang === "ar" ? "en" : "ar")}>
+            <Globe size={17} /><span>{lang === "ar" ? "EN" : "عربي"}</span>
           </button>
 
-          <select
-            aria-label={t.currency}
-            value={currency}
-            onChange={e => setCurrency(e.target.value)}
-          >
+          <select aria-label={t.currency} value={currency} onChange={e => setCurrency(e.target.value)}>
             <option value="USD">USD $</option>
             <option value="SSP">SSP</option>
           </select>
 
           <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}>
-            <ShoppingBag size={19} />
-            <span>{cart.reduce((sum, item) => sum + item.qty, 0)}</span>
+            <ShoppingBag size={19} /><span>{cartCount}</span>
           </button>
 
-          <button
-            className="icon-btn"
-            onClick={() => {
-              setAdminError("");
-              setAdminOpen(true);
-            }}
-            title={adminText.login}
-          >
+          <button className="icon-btn admin-trigger" onClick={() => {
+            setAdminError("");
+            setAdminOpen(true);
+          }} title={adminText.login}>
             <LockKeyhole size={17} />
           </button>
         </div>
@@ -1021,17 +890,14 @@ export default function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero-copy">
-            <div className="eyebrow"><span /> {t.heroEyebrow}</div>
+            <div className="eyebrow"><span />{t.heroEyebrow}</div>
             <h1>{t.heroTitle}</h1>
             <p>{t.heroText}</p>
             <a className="gold-btn" href="#shop">{t.shopNow}</a>
           </div>
-
           <div className="hero-image">
-            <img
-              src={showcase}
-              alt="Elmasom Store premium T-shirt collection"
-            />
+            <img src={showcase} alt="Elmasom Store premium collection" />
+            <div className="hero-image-caption">ELMASOM STORE · PREMIUM COLLECTION</div>
           </div>
         </section>
 
@@ -1045,152 +911,112 @@ export default function App() {
 
             <label className="search">
               <Search size={17} />
-              <input
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder={t.search}
-              />
+              <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}
             </label>
           </div>
 
           {!loading && supabase && !error && (
             <div className="categories-section">
               <h3>{t.categories}</h3>
-
               <div className="categories-list">
-                <button
-                  type="button"
-                  className={`category-card ${selectedCategory === "all" ? "active" : ""}`}
-                  onClick={() => setSelectedCategory("all")}
-                >
-                  <span className="category-icon">
-                    <Store size={25} />
-                  </span>
+                <button className={`category-card ${selectedCategory === "all" ? "active" : ""}`} onClick={() => setSelectedCategory("all")}>
+                  <span className="category-icon"><Store size={25} /></span>
                   <span>{t.allCategories}</span>
                 </button>
 
                 {categories.map(category => {
                   const Icon = categoryIcons[category.slug] || Store;
-
                   return (
-                    <button
-                      type="button"
-                      key={category.id}
-                      className={`category-card ${selectedCategory === category.id ? "active" : ""}`}
-                      onClick={() => setSelectedCategory(category.id)}
-                    >
+                    <button key={category.id} className={`category-card ${selectedCategory === category.id ? "active" : ""}`} onClick={() => setSelectedCategory(category.id)}>
                       <span className="category-icon">
-                        {category.image_url ? (
-                          <img
-                            src={category.image_url}
-                            alt={getCategoryName(category)}
-                          />
-                        ) : (
-                          <Icon size={25} />
-                        )}
+                        {category.image_url
+                          ? <img src={category.image_url} alt={getCategoryName(category)} />
+                          : <Icon size={25} />}
                       </span>
                       <span>{getCategoryName(category)}</span>
                     </button>
                   );
                 })}
               </div>
-
-              {categoryError && (
-                <p className="small-note">{t.categoryError}</p>
-              )}
+              {categoryError && <p className="small-note">{t.categoryError}</p>}
             </div>
           )}
 
           {loading ? (
-            <div className="notice">{t.loading}</div>
+            <div className="notice"><span className="loader" />{t.loading}</div>
           ) : !supabase ? (
             <div className="notice">{t.setup}</div>
           ) : error ? (
-            <div className="notice">
-              {rtl ? "تعذر تحميل المنتجات: " : "Could not load products: "}
-              {error}
-            </div>
+            <div className="notice error-notice">{rtl ? "تعذر تحميل المنتجات: " : "Could not load products: "}{error}</div>
           ) : filtered.length === 0 ? (
-            <div className="notice">
-              {selectedCategory === "all" && !query.trim()
-                ? t.noProducts
-                : t.noCategoryProducts}
-            </div>
+            <div className="notice">{selectedCategory === "all" && !query.trim() ? t.noProducts : t.noCategoryProducts}</div>
           ) : (
             <div className="products">
-              {filtered.map(product => (
-                <article className="product" key={product.id}>
-                  <div className="product-photo">
-                    <img
-                      src={(product.image_urls && product.image_urls[0]) || showcase}
-                      alt={product.name}
-                    />
-                  </div>
+              {filtered.map(product => {
+                const options = selectedOptions[product.id] || {};
+                const colors = product.colors || [];
+                const sizes = product.sizes || [];
 
-                  <div className="product-info">
-                    <div>
-                      <h3>{product.name}</h3>
-                      <p>{product.description || " "}</p>
+                return (
+                  <article className="product" key={product.id}>
+                    <div className="product-photo">
+                      <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={product.name} loading="lazy" />
+                      {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
                     </div>
-                    <strong>{money(product.price_usd)}</strong>
-                  </div>
 
-                  <div className="meta">
-                    <span>{t.stock}: {product.stock}</span>
-                  </div>
+                    <div className="product-info">
+                      <div>
+                        <h3>{product.name}</h3>
+                        <p>{product.description || " "}</p>
+                      </div>
+                      <strong>{money(product.price_usd)}</strong>
+                    </div>
 
-                  <div className="product-options">
-                    <label>
-                      {t.chooseColor}
-                      <select
-                        value={(selectedOptions[product.id] || {}).color || ""}
-                        onChange={e => setSelectedOptions(old => ({
-                          ...old,
-                          [product.id]: {
-                            ...old[product.id],
-                            color: e.target.value
-                          }
-                        }))}
-                      >
-                        <option value="">{t.chooseColor}</option>
-                        {(product.colors || []).map(color => (
-                          <option key={color} value={color}>{color}</option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="meta">
+                      <span>{t.stock}: {product.stock}</span>
+                      <span className={Number(product.stock) > 0 ? "stock-available" : "stock-empty"}>
+                        {Number(product.stock) > 0 ? (rtl ? "متوفر" : "Available") : (rtl ? "غير متوفر" : "Unavailable")}
+                      </span>
+                    </div>
 
-                    <label>
-                      {t.chooseSize}
-                      <select
-                        value={(selectedOptions[product.id] || {}).size || ""}
-                        onChange={e => setSelectedOptions(old => ({
-                          ...old,
-                          [product.id]: {
-                            ...old[product.id],
-                            size: e.target.value
-                          }
-                        }))}
-                      >
-                        <option value="">{t.chooseSize}</option>
-                        {(product.sizes || []).map(size => (
-                          <option key={size} value={size}>{size}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
+                    {(colors.length > 0 || sizes.length > 0) && (
+                      <div className="product-options">
+                        {colors.length > 0 && (
+                          <label>
+                            {t.chooseColor}
+                            <select value={options.color || ""} onChange={e => setSelectedOptions(old => ({
+                              ...old,
+                              [product.id]: { ...old[product.id], color: e.target.value }
+                            }))}>
+                              <option value="">{t.chooseColor}</option>
+                              {colors.map(color => <option key={color} value={color}>{color}</option>)}
+                            </select>
+                          </label>
+                        )}
 
-                  <button
-                    className="add-btn"
-                    disabled={Number(product.stock) <= 0}
-                    onClick={() => add(product)}
-                  >
-                    {Number(product.stock) <= 0
-                      ? (rtl ? "نفد المخزون" : "Out of stock")
-                      : t.add}
-                    <Plus size={16} />
-                  </button>
-                </article>
-              ))}
+                        {sizes.length > 0 && (
+                          <label>
+                            {t.chooseSize}
+                            <select value={options.size || ""} onChange={e => setSelectedOptions(old => ({
+                              ...old,
+                              [product.id]: { ...old[product.id], size: e.target.value }
+                            }))}>
+                              <option value="">{t.chooseSize}</option>
+                              {sizes.map(size => <option key={size} value={size}>{size}</option>)}
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                    )}
+
+                    <button className="add-btn" disabled={Number(product.stock) <= 0} onClick={() => add(product)}>
+                      {Number(product.stock) <= 0 ? (rtl ? "نفد المخزون" : "Out of stock") : t.add}
+                      <Plus size={16} />
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -1205,6 +1031,7 @@ export default function App() {
         </section>
 
         <section className="contact section" id="contact">
+          <div className="eyebrow">ELMASOM STORE</div>
           <h2>{t.contact}</h2>
           <p>South Sudan</p>
           <a href="https://wa.me/" target="_blank" rel="noreferrer">
@@ -1214,218 +1041,99 @@ export default function App() {
       </main>
 
       <footer>
-        <a className="brand" href="#home">
-          <span className="crown">♛</span>
-          <span>Elmasom <b>Store</b></span>
-        </a>
+        <a className="brand" href="#home"><span className="crown">♛</span><span>Elmasom <b>Store</b></span></a>
         <span>{t.footer}</span>
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
 
-      {/* Shopping cart */}
       {bagOpen && (
-        <div
-          className="overlay"
-          onMouseDown={e => {
-            if (e.target === e.currentTarget) setBagOpen(false);
-          }}
-        >
+        <div className="overlay" onMouseDown={e => {
+          if (e.target === e.currentTarget) setBagOpen(false);
+        }}>
           <aside className="drawer">
             <div className="drawer-head">
               <h2>{t.bag}</h2>
-              <button className="icon-btn" onClick={() => setBagOpen(false)}>
-                <X />
-              </button>
+              <button className="icon-btn" onClick={() => setBagOpen(false)}><X /></button>
             </div>
 
-            {cart.length === 0 ? (
-              <p className="notice">{t.empty}</p>
-            ) : (
+            {cart.length === 0 ? <p className="notice">{t.empty}</p> : (
               <>
-                {cart.map(item => (
-                  <div className="cart-row" key={item.cartId}>
-                    <img
-                      src={(item.image_urls && item.image_urls[0]) || showcase}
-                      alt={item.name}
-                    />
-
-                    <div className="cart-details">
-                      <b>{item.name}</b>
-                      <span>{money(item.price_usd)}</span>
-                      <span>{t.color}: {item.selectedColor}</span>
-                      <span>{t.size}: {item.selectedSize}</span>
-
-                      <div className="qty">
-                        <button onClick={() => changeQty(item.cartId, -1)}>
-                          <Minus size={14} />
-                        </button>
-                        <span>{item.qty}</span>
-                        <button onClick={() => changeQty(item.cartId, 1)}>
-                          <Plus size={14} />
-                        </button>
-                        <button
-                          onClick={() => setCart(old =>
-                            old.filter(x => x.cartId !== item.cartId)
-                          )}
-                          style={{
-                            color: "#b42318",
-                            marginInlineStart: "10px"
-                          }}
-                        >
-                          <X size={15} /> {t.remove}
-                        </button>
+                <div className="cart-items">
+                  {cart.map(item => (
+                    <div className="cart-row" key={item.cartId}>
+                      <img src={(item.image_urls && item.image_urls[0]) || showcase} alt={item.name} />
+                      <div className="cart-details">
+                        <b>{item.name}</b>
+                        <span>{money(item.price_usd)}</span>
+                        {item.selectedColor && <span>{t.color}: {item.selectedColor}</span>}
+                        {item.selectedSize && <span>{t.size}: {item.selectedSize}</span>}
+                        <div className="qty">
+                          <button onClick={() => changeQty(item.cartId, -1)}><Minus size={14} /></button>
+                          <span>{item.qty}</span>
+                          <button onClick={() => changeQty(item.cartId, 1)}><Plus size={14} /></button>
+                          <button className="remove-btn" onClick={() => setCart(old => old.filter(x => x.cartId !== item.cartId))}>
+                            <X size={14} />{t.remove}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-
-                <div className="cart-total">
-                  <span>{t.subtotal}</span>
-                  <b>{money(totalUsd)}</b>
+                  ))}
                 </div>
 
+                <div className="cart-total"><span>{t.subtotal}</span><b>{money(totalUsd)}</b></div>
                 <p className="small-note">{t.deliveryNotice}</p>
-
-                <button
-                  className="gold-btn full"
-                  onClick={openCheckout}
-                  disabled={checkoutLoading}
-                >
-                  {t.checkout}
-                </button>
+                <button className="gold-btn full" onClick={openCheckout} disabled={checkoutLoading}>{t.checkout}</button>
               </>
             )}
           </aside>
         </div>
       )}
 
-      {/* Checkout */}
       {checkoutOpen && (
-        <div
-          className="overlay"
-          onMouseDown={e => {
-            if (e.target === e.currentTarget && !checkoutLoading) {
-              setCheckoutOpen(false);
-            }
-          }}
-        >
+        <div className="overlay" onMouseDown={e => {
+          if (e.target === e.currentTarget && !checkoutLoading) setCheckoutOpen(false);
+        }}>
           <aside className="drawer checkout-drawer">
             <div className="drawer-head">
               <h2>{orderResult ? t.success : t.checkout}</h2>
-
-              {!checkoutLoading && (
-                <button
-                  className="icon-btn"
-                  onClick={() => {
-                    setCheckoutOpen(false);
-                    setOrderResult(null);
-                  }}
-                >
-                  <X />
-                </button>
-              )}
+              {!checkoutLoading && <button className="icon-btn" onClick={() => {
+                setCheckoutOpen(false);
+                setOrderResult(null);
+              }}><X /></button>}
             </div>
 
             {orderResult ? (
-              <div className="notice">
+              <div className="success-panel">
+                <div className="success-icon"><CheckCircle size={34} /></div>
                 <h3>{t.success}</h3>
-                <p>
-                  {t.orderNumber}: <strong>{orderResult.order_number}</strong>
-                </p>
-                <p>
-                  {t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong>
-                </p>
+                <p>{t.orderNumber}: <strong>{orderResult.order_number}</strong></p>
+                <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
-
-                <button
-                  className="gold-btn full"
-                  onClick={() => {
-                    setCheckoutOpen(false);
-                    setBagOpen(false);
-                    setOrderResult(null);
-                  }}
-                >
-                  {t.close}
-                </button>
+                <button className="gold-btn full" onClick={() => {
+                  setCheckoutOpen(false);
+                  setBagOpen(false);
+                  setOrderResult(null);
+                }}>{t.close}</button>
               </div>
             ) : (
-              <form
-                onSubmit={submitOrder}
-                style={{
-                  display: "grid",
-                  gap: "13px",
-                  paddingBottom: "20px"
-                }}
-              >
-                <label>
-                  {t.name}
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    autoComplete="name"
-                    value={checkoutForm.customer_name}
-                    onChange={e => updateForm("customer_name", e.target.value)}
-                  />
+              <form onSubmit={submitOrder} className="checkout-form">
+                <label>{t.name}
+                  <input required minLength={2} maxLength={120} autoComplete="name" value={checkoutForm.customer_name} onChange={e => updateForm("customer_name", e.target.value)} />
                 </label>
-
-                <label>
-                  {t.phone}
-                  <input
-                    required
-                    minLength={5}
-                    maxLength={40}
-                    type="tel"
-                    autoComplete="tel"
-                    value={checkoutForm.customer_phone}
-                    onChange={e => updateForm("customer_phone", e.target.value)}
-                  />
+                <label>{t.phone}
+                  <input required minLength={5} maxLength={40} type="tel" autoComplete="tel" value={checkoutForm.customer_phone} onChange={e => updateForm("customer_phone", e.target.value)} />
                 </label>
-
-                <label>
-                  {t.email}
-                  <input
-                    required
-                    type="email"
-                    maxLength={254}
-                    autoComplete="email"
-                    value={checkoutForm.customer_email}
-                    onChange={e => updateForm("customer_email", e.target.value)}
-                  />
+                <label>{t.email}
+                  <input required type="email" maxLength={254} autoComplete="email" value={checkoutForm.customer_email} onChange={e => updateForm("customer_email", e.target.value)} />
                 </label>
-
-                <label>
-                  {t.city}
-                  <input
-                    required
-                    minLength={2}
-                    maxLength={100}
-                    autoComplete="address-level2"
-                    value={checkoutForm.delivery_city}
-                    onChange={e => updateForm("delivery_city", e.target.value)}
-                  />
+                <label>{t.city}
+                  <input required minLength={2} maxLength={100} autoComplete="address-level2" value={checkoutForm.delivery_city} onChange={e => updateForm("delivery_city", e.target.value)} />
                 </label>
-
-                <label>
-                  {t.address}
-                  <textarea
-                    required
-                    minLength={5}
-                    maxLength={500}
-                    rows={3}
-                    autoComplete="street-address"
-                    value={checkoutForm.delivery_address}
-                    onChange={e => updateForm("delivery_address", e.target.value)}
-                  />
+                <label>{t.address}
+                  <textarea required minLength={5} maxLength={500} rows={3} autoComplete="street-address" value={checkoutForm.delivery_address} onChange={e => updateForm("delivery_address", e.target.value)} />
                 </label>
-
-                <label>
-                  {t.payment}
-                  <select
-                    required
-                    value={checkoutForm.payment_method}
-                    onChange={e => updateForm("payment_method", e.target.value)}
-                  >
+                <label>{t.payment}
+                  <select required value={checkoutForm.payment_method} onChange={e => updateForm("payment_method", e.target.value)}>
                     <option value="cash_on_delivery">{t.cash}</option>
                     <option value="bank_transfer">{t.bank}</option>
                     <option value="mobile_money">{t.mobile}</option>
@@ -1433,36 +1141,17 @@ export default function App() {
                     <option value="usdt_trc20">{t.usdt}</option>
                   </select>
                 </label>
-
-                <label>
-                  {t.currencyLabel}
-                  <select
-                    value={currency}
-                    onChange={e => setCurrency(e.target.value)}
-                  >
+                <label>{t.currencyLabel}
+                  <select value={currency} onChange={e => setCurrency(e.target.value)}>
                     <option value="USD">USD $</option>
                     <option value="SSP">SSP</option>
                   </select>
                 </label>
 
-                <div className="cart-total">
-                  <span>{t.subtotal}</span>
-                  <strong>{money(totalUsd)}</strong>
-                </div>
-
+                <div className="cart-total"><span>{t.subtotal}</span><strong>{money(totalUsd)}</strong></div>
                 <p className="small-note">{t.deliveryNotice}</p>
-
-                {checkoutError && (
-                  <p className="notice" style={{ color: "#b42318" }}>
-                    {checkoutError}
-                  </p>
-                )}
-
-                <button
-                  className="gold-btn full"
-                  type="submit"
-                  disabled={checkoutLoading || cart.length === 0}
-                >
+                {checkoutError && <p className="notice error-notice">{checkoutError}</p>}
+                <button className="gold-btn full" type="submit" disabled={checkoutLoading || cart.length === 0}>
                   {checkoutLoading ? t.sending : t.sendOrder}
                 </button>
               </form>
@@ -1471,256 +1160,100 @@ export default function App() {
         </div>
       )}
 
-      {/* Admin login and dashboard */}
       {adminOpen && (
-        <div
-          className="overlay"
-          onMouseDown={e => {
-            if (e.target === e.currentTarget && !adminLoading) {
-              setAdminOpen(false);
-            }
-          }}
-        >
-          <aside
-            className="drawer checkout-drawer"
-            style={{ width: "min(900px, 96vw)", maxWidth: "900px" }}
-          >
+        <div className="overlay" onMouseDown={e => {
+          if (e.target === e.currentTarget && !adminLoading) setAdminOpen(false);
+        }}>
+          <aside className="drawer checkout-drawer admin-drawer">
             <div className="drawer-head">
               <h2>{adminAllowed ? adminText.dashboard : adminText.login}</h2>
-              <button
-                className="icon-btn"
-                onClick={() => setAdminOpen(false)}
-              >
-                <X />
-              </button>
+              <button className="icon-btn" onClick={() => setAdminOpen(false)}><X /></button>
             </div>
 
             {!adminAllowed ? (
-              <form
-                onSubmit={adminLogin}
-                style={{ display: "grid", gap: "14px" }}
-              >
-                <label>
-                  {adminText.email}
-                  <input
-                    type="email"
-                    required
-                    autoComplete="username"
-                    value={adminEmail}
-                    onChange={e => setAdminEmail(e.target.value)}
-                  />
+              <form onSubmit={adminLogin} className="checkout-form">
+                <label>{adminText.email}
+                  <input type="email" required autoComplete="username" value={adminEmail} onChange={e => setAdminEmail(e.target.value)} />
                 </label>
-
-                <label>
-                  {adminText.password}
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={adminPassword}
-                    onChange={e => setAdminPassword(e.target.value)}
-                  />
+                <label>{adminText.password}
+                  <input type="password" required autoComplete="current-password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} />
                 </label>
-
-                {adminError && (
-                  <p className="notice" style={{ color: "#b42318" }}>
-                    {adminError}
-                  </p>
-                )}
-
-                <button
-                  className="gold-btn full"
-                  type="submit"
-                  disabled={adminLoading}
-                >
-                  {adminLoading ? "..." : adminText.signIn}
-                </button>
+                {adminError && <p className="notice error-notice">{adminError}</p>}
+                <button className="gold-btn full" type="submit" disabled={adminLoading}>{adminLoading ? "..." : adminText.signIn}</button>
               </form>
             ) : (
-              <div style={{ display: "grid", gap: "16px" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: "10px",
-                    alignItems: "center",
-                    justifyContent: "space-between"
-                  }}
-                >
+              <div className="admin-content">
+                <div className="admin-toolbar">
                   <span>{adminUser?.email}</span>
-
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <button
-                      className="icon-btn"
-                      onClick={loadAdminOrders}
-                      disabled={adminLoading}
-                    >
-                      <RefreshCw size={16} /> {adminText.refresh}
-                    </button>
-
-                    <button className="icon-btn" onClick={adminLogout}>
-                      <LogOut size={16} /> {adminText.logout}
-                    </button>
+                  <div className="admin-toolbar-actions">
+                    <button className="icon-btn" onClick={loadAdminOrders} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
+                    <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
                 </div>
 
-                <label>
-                  {adminText.filter}
-                  <select
-                    value={adminStatusFilter}
-                    onChange={e => setAdminStatusFilter(e.target.value)}
-                  >
+                <label>{adminText.filter}
+                  <select value={adminStatusFilter} onChange={e => setAdminStatusFilter(e.target.value)}>
                     <option value="all">{adminText.all}</option>
-                    {orderStatuses.map(status => (
-                      <option key={status} value={status}>
-                        {currentStatusLabels[status]}
-                      </option>
-                    ))}
+                    {orderStatuses.map(status => <option key={status} value={status}>{currentStatusLabels[status]}</option>)}
                   </select>
                 </label>
 
-                {adminError && (
-                  <p className="notice" style={{ color: "#b42318" }}>
-                    {adminError}
-                  </p>
-                )}
-
-                {adminLoading && (
-                  <p className="notice">{t.adminLoading}</p>
-                )}
-
-                {!adminLoading && visibleOrders.length === 0 && (
-                  <p className="notice">{adminText.noOrders}</p>
-                )}
+                {adminError && <p className="notice error-notice">{adminError}</p>}
+                {adminLoading && <p className="notice">{t.adminLoading}</p>}
+                {!adminLoading && visibleOrders.length === 0 && <p className="notice">{adminText.noOrders}</p>}
 
                 {visibleOrders.map(order => {
                   const items = adminItems[order.id] || [];
                   const payments = adminPayments[order.id] || [];
                   const payment = payments[0];
-
-                  const feeIsSet =
-                    order.delivery_fee_usd !== null &&
-                    order.delivery_fee_usd !== undefined;
-
-                  const canCancel =
-                    ["pending", "confirmed", "processing"].includes(order.status) &&
-                    !payments.some(p => p.status === "paid");
+                  const feeIsSet = order.delivery_fee_usd !== null && order.delivery_fee_usd !== undefined;
+                  const canCancel = ["pending", "confirmed", "processing"].includes(order.status) && !payments.some(p => p.status === "paid");
 
                   return (
-                    <section
-                      key={order.id}
-                      style={{
-                        border: "1px solid #ddd",
-                        borderRadius: "10px",
-                        padding: "14px",
-                        display: "grid",
-                        gap: "12px"
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          gap: "10px",
-                          flexWrap: "wrap"
-                        }}
-                      >
+                    <section className="order-card" key={order.id}>
+                      <div className="order-card-head">
                         <strong>#{order.order_number}</strong>
                         <span>{new Date(order.created_at).toLocaleString()}</span>
                       </div>
 
-                      <div>
-                        <b>{adminText.customer}:</b>
+                      <div className="order-info">
+                        <b>{adminText.customer}</b>
                         <p>{order.customer_name}</p>
                         <p>{order.customer_phone}</p>
                         <p>{order.customer_email || "—"}</p>
                       </div>
 
-                      <div>
-                        <b>{adminText.address}:</b>
-                        <p>
-                          {order.delivery_city || ""} - {order.delivery_address}
-                        </p>
+                      <div className="order-info">
+                        <b>{adminText.address}</b>
+                        <p>{order.delivery_city || ""} - {order.delivery_address}</p>
                       </div>
 
-                      <div>
-                        <b>{adminText.items}:</b>
+                      <div className="order-info">
+                        <b>{adminText.items}</b>
                         {items.map(item => (
-                          <p key={item.id}>
-                            {item.product_name} · {item.size || "—"} · {item.color || "—"} ·
-                            {item.quantity} × ${Number(item.unit_price_usd).toFixed(2)}
-                          </p>
+                          <p key={item.id}>{item.product_name} · {item.size || "—"} · {item.color || "—"} · {item.quantity} × ${Number(item.unit_price_usd).toFixed(2)}</p>
                         ))}
                       </div>
 
-                      <div style={{ borderTop: "1px solid #ddd", paddingTop: "10px" }}>
-                        <p>
-                          {adminText.subtotal}: ${Number(order.subtotal_usd).toFixed(2)}
-                        </p>
-
-                        <p>
-                          {adminText.fee}:{" "}
-                          {feeIsSet
-                            ? `$${Number(order.delivery_fee_usd).toFixed(2)}`
-                            : adminText.deliveryPending}
-                        </p>
-
-                        {feeIsSet ? (
-                          <strong>
-                            {adminText.total}: ${Number(order.total_usd).toFixed(2)}
-                          </strong>
-                        ) : (
-                          <strong>
-                            {adminText.total}: {adminText.deliveryPending}
-                          </strong>
-                        )}
-
-                        {feeIsSet && order.currency === "SSP" && order.total_local != null && (
-                          <p>SSP {Number(order.total_local).toLocaleString()}</p>
-                        )}
+                      <div className="order-summary">
+                        <p>{adminText.subtotal}: ${Number(order.subtotal_usd).toFixed(2)}</p>
+                        <p>{adminText.fee}: {feeIsSet ? `$${Number(order.delivery_fee_usd).toFixed(2)}` : adminText.deliveryPending}</p>
+                        <strong>{adminText.total}: {feeIsSet ? `$${Number(order.total_usd).toFixed(2)}` : adminText.deliveryPending}</strong>
+                        {feeIsSet && order.currency === "SSP" && order.total_local != null && <p>SSP {Number(order.total_local).toLocaleString()}</p>}
                       </div>
 
-                      <label>
-                        {adminText.fee}
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={adminFees[order.id] ?? ""}
-                          disabled={order.status === "cancelled"}
-                          onChange={e => setAdminFees(old => ({
-                            ...old,
-                            [order.id]: e.target.value
-                          }))}
-                          placeholder="0.00"
-                        />
+                      <label>{adminText.fee}
+                        <input type="number" min="0" step="0.01" value={adminFees[order.id] ?? ""} disabled={order.status === "cancelled"} onChange={e => setAdminFees(old => ({ ...old, [order.id]: e.target.value }))} placeholder="0.00" />
                       </label>
 
-                      <button
-                        className="gold-btn full"
-                        disabled={
-                          adminUpdating === order.id ||
-                          order.status === "cancelled"
-                        }
-                        onClick={() => saveDeliveryFee(order)}
-                      >
+                      <button className="gold-btn full" disabled={adminUpdating === order.id || order.status === "cancelled"} onClick={() => saveDeliveryFee(order)}>
                         {adminUpdating === order.id ? "..." : adminText.saveFee}
                       </button>
 
-                      <label>
-                        {adminText.status}
-                        <select
-                          value={order.status}
-                          disabled={
-                            adminUpdating === order.id ||
-                            order.status === "cancelled"
-                          }
-                          onChange={e => updateOrderStatus(order, e.target.value)}
-                        >
-                          {orderStatuses.map(status => (
-                            <option key={status} value={status}>
-                              {currentStatusLabels[status]}
-                            </option>
+                      <label>{adminText.status}
+                        <select value={order.status} disabled={adminUpdating === order.id || order.status === "cancelled"} onChange={e => updateOrderStatus(order, e.target.value)}>
+                          {orderStatuses.filter(status => status !== "cancelled").map(status => (
+                            <option key={status} value={status}>{currentStatusLabels[status]}</option>
                           ))}
                         </select>
                       </label>
@@ -1728,89 +1261,42 @@ export default function App() {
                       {order.status === "cancelled" && (
                         <>
                           <p className="notice">{adminText.cancelledNotice}</p>
-
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            style={{
-                              width: "100%",
-                              justifyContent: "center",
-                              color: "#b42318",
-                              border: "1px solid #b42318",
-                              padding: "12px",
-                              fontWeight: 700
-                            }}
-                            disabled={adminUpdating === order.id}
-                            onClick={() => deleteCancelledOrder(order)}
-                          >
-                            {adminUpdating === order.id
-                              ? <RefreshCw size={16} />
-                              : <XCircle size={17} />}
-                            {adminText.deleteCancelled}
+                          <button className="danger-btn" disabled={adminUpdating === order.id} onClick={() => deleteCancelledOrder(order)}>
+                            <XCircle size={16} />{adminText.deleteCancelled}
                           </button>
                         </>
                       )}
 
-                      <div>
-                        <b>{adminArabic ? "طريقة الدفع" : "Payment Method"}:</b>{" "}
-                        {order.payment_method === "cash_on_delivery"
-                          ? (adminArabic ? "الدفع عند الاستلام" : "Cash on Delivery")
-                          : order.payment_method === "bank_transfer"
-                          ? (adminArabic ? "تحويل بنكي" : "Bank Transfer")
-                          : order.payment_method === "mobile_money"
-                          ? (adminArabic ? "محفظة إلكترونية" : "Mobile Money")
-                          : order.payment_method === "binance_pay"
-                          ? "Binance Pay"
-                          : order.payment_method === "usdt_trc20"
-                          ? "USDT (TRC20)"
-                          : order.payment_method || "—"}
+                      <div className="order-info">
+                        <b>{rtl ? "طريقة الدفع" : "Payment method"}:</b>{" "}
+                        {order.payment_method === "cash_on_delivery" ? t.cash :
+                          order.payment_method === "bank_transfer" ? t.bank :
+                          order.payment_method === "mobile_money" ? t.mobile :
+                          order.payment_method === "binance_pay" ? "Binance Pay" :
+                          order.payment_method === "usdt_trc20" ? "USDT (TRC20)" : order.payment_method || "—"}
                       </div>
 
-                      <div>
+                      <div className="order-info">
                         <b>{adminText.payment}:</b>{" "}
-                        {payment
-                          ? (currentPaymentLabels[payment.status] || payment.status)
-                          : "—"}
+                        {payment ? (currentPaymentLabels[payment.status] || payment.status) : "—"}
                       </div>
 
                       {canCancel && (
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          style={{
-                            width: "100%",
-                            justifyContent: "center",
-                            color: "#b42318",
-                            border: "1px solid #b42318",
-                            padding: "12px",
-                            fontWeight: 700
-                          }}
-                          disabled={adminUpdating === order.id}
-                          onClick={() => cancelOrder(order)}
-                        >
-                          {adminUpdating === order.id
-                            ? <RefreshCw size={16} />
-                            : <XCircle size={17} />}
+                        <button className="danger-btn" disabled={adminUpdating === order.id} onClick={() => cancelOrder(order)}>
+                          {adminUpdating === order.id ? <RefreshCw size={16} /> : <XCircle size={16} />}
                           {adminText.cancelOrder}
                         </button>
                       )}
 
-                      {payments.some(p => p.status === "paid") &&
-                        order.status !== "cancelled" && (
-                          <p className="notice">{adminText.paidCancelNotice}</p>
-                        )}
+                      {payments.some(p => p.status === "paid") && order.status !== "cancelled" && (
+                        <p className="notice error-notice">{adminText.paidCancelNotice}</p>
+                      )}
 
-                      {payment?.status === "pending" &&
-                        feeIsSet &&
-                        order.status !== "cancelled" && (
-                          <button
-                            className="gold-btn full"
-                            disabled={adminUpdating === order.id}
-                            onClick={() => confirmPayment(order)}
-                          >
-                            <CheckCircle size={16} /> {adminText.markPaid}
-                          </button>
-                        )}
+                      {payments.some(p => p.status === "pending") && feeIsSet && order.status !== "cancelled" && (
+                        <button className="gold-btn full" disabled={adminUpdating === order.id} onClick={() => confirmPayment(order)}>
+                          <CheckCircle size={16} />{adminText.markPaid}
+                        </button>
+                      )}
                     </section>
                   );
                 })}
@@ -1822,3 +1308,5 @@ export default function App() {
     </div>
   );
 }
+
+export default App;
