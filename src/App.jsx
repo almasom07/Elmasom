@@ -235,6 +235,10 @@ function App() {
   const [checkoutForm, setCheckoutForm] = useState(initialForm);
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
+  const [receiptFile, setReceiptFile] = useState(null);
+  const [receiptUploading, setReceiptUploading] = useState(false);
+  const [receiptMessage, setReceiptMessage] = useState("");
+  const [adminReceipts, setAdminReceipts] = useState({});
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
@@ -574,7 +578,7 @@ function App() {
         throw new Error(data?.error || t.genericError);
       }
 
-      setOrderResult(data);
+      setOrderResult({ ...data, payment_method: form.payment_method });
       setCart([]);
       setRequestId(null);
       setCheckoutForm(initialForm);
@@ -612,13 +616,15 @@ function App() {
       }
 
       const ids = orderList.map(order => order.id);
-      const [itemsResult, paymentsResult] = await Promise.all([
+      const [itemsResult, paymentsResult, receiptsResult] = await Promise.all([
         supabase.from("order_items").select("*").in("order_id", ids),
-        supabase.from("payments").select("*").in("order_id", ids)
+        supabase.from("payments").select("*").in("order_id", ids),
+        supabase.from("payment_receipts").select("*").in("order_id", ids).order("created_at", { ascending: false })
       ]);
 
       if (itemsResult.error) throw itemsResult.error;
       if (paymentsResult.error) throw paymentsResult.error;
+      if (receiptsResult.error) throw receiptsResult.error;
 
       const groupedItems = {};
       (itemsResult.data || []).forEach(item => {
@@ -633,6 +639,12 @@ function App() {
         groupedPayments[payment.order_id].push(payment);
       });
       setAdminPayments(groupedPayments);
+      const groupedReceipts = {};
+      (receiptsResult.data || []).forEach(receipt => {
+        if (!groupedReceipts[receipt.order_id]) groupedReceipts[receipt.order_id] = [];
+        groupedReceipts[receipt.order_id].push(receipt);
+      });
+      setAdminReceipts(groupedReceipts);
 
       setAdminFees(old => {
         const next = { ...old };
@@ -686,13 +698,15 @@ function App() {
 
       if (orderList.length) {
         const ids = orderList.map(order => order.id);
-        const [itemsResult, paymentsResult] = await Promise.all([
+        const [itemsResult, paymentsResult, receiptsResult] = await Promise.all([
           supabase.from("order_items").select("*").in("order_id", ids),
-          supabase.from("payments").select("*").in("order_id", ids)
+          supabase.from("payments").select("*").in("order_id", ids),
+          supabase.from("payment_receipts").select("*").in("order_id", ids).order("created_at", { ascending: false })
         ]);
 
         if (itemsResult.error) throw itemsResult.error;
         if (paymentsResult.error) throw paymentsResult.error;
+        if (receiptsResult.error) throw receiptsResult.error;
 
         const groupedItems = {};
         (itemsResult.data || []).forEach(item => {
@@ -707,6 +721,12 @@ function App() {
           groupedPayments[payment.order_id].push(payment);
         });
         setAdminPayments(groupedPayments);
+        const groupedReceipts = {};
+        (receiptsResult.data || []).forEach(receipt => {
+          if (!groupedReceipts[receipt.order_id]) groupedReceipts[receipt.order_id] = [];
+          groupedReceipts[receipt.order_id].push(receipt);
+        });
+        setAdminReceipts(groupedReceipts);
 
         const fees = {};
         orderList.forEach(order => {
@@ -716,6 +736,7 @@ function App() {
       } else {
         setAdminItems({});
         setAdminPayments({});
+        setAdminReceipts({});
         setAdminFees({});
       }
     } catch (err) {
@@ -983,6 +1004,44 @@ function App() {
     }
   }
 
+  async function openPaymentReceipt(path) {
+    try {
+      const { data, error } = await supabase.storage.from("payment-receipts").createSignedUrl(path, 90);
+      if (error) throw error;
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      setAdminError(err.message || "تعذر فتح إيصال الدفع");
+    }
+  }
+
+  async function uploadPaymentReceipt(e) {
+    e.preventDefault();
+    if (!orderResult?.order_id || !receiptFile || !supabase) return;
+    if (!receiptFile.type.startsWith("image/") || receiptFile.size > 5 * 1024 * 1024) {
+      setReceiptMessage("اختر صورة واضحة بحجم لا يتجاوز 5 ميجابايت.");
+      return;
+    }
+    setReceiptUploading(true);
+    setReceiptMessage("");
+    try {
+      const ext = (receiptFile.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
+      const path = `${orderResult.order_id}/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(path, receiptFile, { upsert: false, contentType: receiptFile.type });
+      if (uploadError) throw uploadError;
+      const { error: rowError } = await supabase.from("payment_receipts").insert({ order_id: orderResult.order_id, object_path: path });
+      if (rowError) {
+        await supabase.storage.from("payment-receipts").remove([path]);
+        throw rowError;
+      }
+      setReceiptFile(null);
+      setReceiptMessage("تم إرسال الإيصال بنجاح. سيظهر في لوحة الإدارة للمراجعة.");
+    } catch (err) {
+      setReceiptMessage(err.message || "تعذر رفع الإيصال. حاول مرة أخرى.");
+    } finally {
+      setReceiptUploading(false);
+    }
+  }
+
   async function confirmPayment(order) {
     if (!order || order.status === "cancelled") return;
     if (!window.confirm(adminText.confirmPaid)) return;
@@ -1214,6 +1273,15 @@ function App() {
                 <p>{t.orderNumber}: <strong>{orderResult.order_number}</strong></p>
                 <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
+                {orderResult?.payment_method !== "cash_on_delivery" && (
+                  <form className="checkout-form" onSubmit={uploadPaymentReceipt}>
+                    <label>إرفاق صورة إشعار الدفع (JPG / PNG / WEBP، حتى 5MB)
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" required onChange={e => setReceiptFile(e.target.files?.[0] || null)} />
+                    </label>
+                    <button className="gold-btn full" type="submit" disabled={!receiptFile || receiptUploading}>{receiptUploading ? "جارٍ رفع الإيصال..." : "إرسال إثبات الدفع"}</button>
+                    {receiptMessage && <p className="small-note">{receiptMessage}</p>}
+                  </form>
+                )}
                 <button className="gold-btn full" onClick={() => {
                   setCheckoutOpen(false);
                   setBagOpen(false);
@@ -1240,12 +1308,25 @@ function App() {
                 <label>{t.payment}
                   <select required value={checkoutForm.payment_method} onChange={e => updateForm("payment_method", e.target.value)}>
                     <option value="cash_on_delivery">{t.cash}</option>
-                    <option value="bank_transfer">{t.bank}</option>
+                    <option value="bank_transfer">{rtl ? "بنك الخرطوم / تحويل SWIFT" : "Bank of Khartoum / SWIFT transfer"}</option>
                     <option value="mobile_money">{t.mobile}</option>
                     <option value="binance_pay">{t.binance}</option>
                     <option value="usdt_trc20">{t.usdt}</option>
                   </select>
                 </label>
+                {checkoutForm.payment_method !== "cash_on_delivery" && (
+                  <div className="notice payment-instructions" style={{textAlign:"right",lineHeight:1.9}}>
+                    <strong>بيانات الدفع – متجر المعصوم</strong>
+                    {checkoutForm.payment_method === "bank_transfer" && <>
+                      <p><b>بنك الخرطوم</b><br/>اسم الحساب: المعصوم الصادق<br/>رقم الحساب: 3487808</p>
+                      <p>للتحويل الدولي SWIFT من بنك آخر: تواصل معنا عبر واتساب للحصول على رمز SWIFT وبيانات البنك الوسيط/الفرع قبل تنفيذ التحويل. لا تستخدم بيانات غير مؤكدة.</p>
+                    </>}
+                    {checkoutForm.payment_method === "mobile_money" && <p>موبايل موني: <b dir="ltr">0924898604</b></p>}
+                    {checkoutForm.payment_method === "binance_pay" && <p>Binance Pay ID: <b dir="ltr">889743608</b></p>}
+                    {checkoutForm.payment_method === "usdt_trc20" && <p>USDT – شبكة TRON (TRC20):<br/><b dir="ltr" style={{wordBreak:"break-all"}}>TFeyGyUACi1vWnWjNUHtrGb6LVtLX8zYVq</b></p>}
+                    <p>أرسل الطلب أولاً، ثم ارفع صورة إيصال التحويل في الخطوة التالية. لن يتم اعتماد الدفع إلا بعد مراجعة الإدارة.</p>
+                  </div>
+                )}
                 <label>{t.currencyLabel}
                   <select value={currency} onChange={e => setCurrency(e.target.value)}>
                     <option value="USD">USD $</option>
@@ -1453,6 +1534,16 @@ function App() {
                         <b>{adminText.payment}:</b>{" "}
                         {payment ? (currentPaymentLabels[payment.status] || payment.status) : "—"}
                       </div>
+                      {(adminReceipts[order.id] || []).length > 0 && (
+                        <div className="order-info">
+                          <b>إثباتات الدفع ({adminReceipts[order.id].length})</b>
+                          {adminReceipts[order.id].map((receipt, index) => (
+                            <button className="icon-btn" type="button" key={receipt.id} onClick={() => openPaymentReceipt(receipt.object_path)}>
+                              <Upload size={15}/> عرض إيصال الدفع {index + 1} · {new Date(receipt.created_at).toLocaleString()}
+                            </button>
+                          ))}
+                        </div>
+                      )}
 
                       {canCancel && (
                         <button className="danger-btn" disabled={adminUpdating === order.id} onClick={() => cancelOrder(order)}>
