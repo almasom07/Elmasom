@@ -120,6 +120,7 @@ export default function App() {
   });
 
   setBagOpen(true);
+   }
 function changeQty(cartId, delta) {
   setCart(old =>
     old.map(x =>
