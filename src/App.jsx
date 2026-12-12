@@ -268,6 +268,7 @@ function changeQty(cartId, delta) {
       <div className="drawer-head"><h2>{t.bag}</h2><button className="icon-btn" onClick={()=>setBagOpen(false)}><X/></button></div>
 
 
+
 {cart.length===0 ? (
   <p className="notice">{t.empty}</p>
 ) : (
@@ -288,40 +289,41 @@ function changeQty(cartId, delta) {
             {lang === "ar" ? "المقاس" : "Size"}: {x.selectedSize}
           </span>
 
-  
-<div className="qty">
-  <button onClick={() => changeQty(x.cartId, -1)}>
-    <Minus size={14}/>
-  </button>
+          <div className="qty">
+            <button onClick={() => changeQty(x.cartId, -1)}>
+              <Minus size={14}/>
+            </button>
 
-  <span>{x.qty}</span>
+            <span>{x.qty}</span>
 
-  <button onClick={() => changeQty(x.cartId, 1)}>
-    <Plus size={14}/>
-  </button>
+            <button onClick={() => changeQty(x.cartId, 1)}>
+              <Plus size={14}/>
+            </button>
 
-  <button
-    onClick={() => setCart(old =>
-      old.filter(item => item.cartId !== x.cartId)
-    )}
-    style={{
-      color: "#b42318",
-      background: "#fff1f0",
-      border: "1px solid #f0c5c2",
-      borderRadius: "5px",
-      padding: "6px 10px",
-      marginInlineStart: "10px",
-      cursor: "pointer",
-      display: "inline-flex",
-      alignItems: "center",
-      gap: "5px"
-    }}
-  >
-    <X size={15}/>
-    {lang === "ar" ? "حذف" : "Remove"}
-  </button>
-</div>
-
+            <button
+              onClick={() => setCart(old =>
+                old.filter(item => item.cartId !== x.cartId)
+              )}
+              style={{
+                color: "#b42318",
+                background: "#fff1f0",
+                border: "1px solid #f0c5c2",
+                borderRadius: "5px",
+                padding: "6px 10px",
+                marginInlineStart: "10px",
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px"
+              }}
+            >
+              <X size={15}/>
+              {lang === "ar" ? "حذف" : "Remove"}
+            </button>
+          </div>
+        </div>
+      </div>
+    ))}
 
     <div className="cart-total">
       <span>{t.subtotal}</span>
