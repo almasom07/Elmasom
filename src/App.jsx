@@ -3,7 +3,18 @@ import React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
-  ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle
+  ShoppingBag,
+  Globe,
+  Search,
+  X,
+  Plus,
+  Minus,
+  MessageCircle,
+  LockKeyhole,
+  LogOut,
+  ClipboardList,
+  RefreshCw,
+  CheckCircle
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
