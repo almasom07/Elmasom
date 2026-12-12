@@ -165,10 +165,70 @@ function changeQty(cartId, delta) {
         </div>
         {loading ? <div className="notice">{t.loading}</div> : !supabase ? <div className="notice">{t.setup}</div> : error ? <div className="notice">تعذر تحميل المنتجات: {error}</div> : filtered.length===0 ? <div className="notice">{t.noProducts}</div> :
           <div className="products">{filtered.map(p=><article className="product" key={p.id}>
-            <div className="product-photo"><img src={(p.image_urls && p.image_urls[0]) || showcase} alt={p.name}/></div>
-            <div className="product-info"><div><h3>{p.name}</h3><p>{p.description || " "}</p></div><strong>{money(p.price_usd)}</strong></div>
-            <div className="meta"><span>{t.stock}: {p.stock}</span><span>{(p.colors||[]).slice(0,3).join(" / ")}</span></div>
-            <button className="add-btn" disabled={Number(p.stock)<=0} onClick={()=>add(p)}>{t.add} <Plus size={16}/></button>
+            
+<div className="product-photo">
+  <img src={(p.image_urls && p.image_urls[0]) || showcase} alt={p.name}/>
+</div>
+
+<div className="product-info">
+  <div>
+    <h3>{p.name}</h3>
+    <p>{p.description || " "}</p>
+  </div>
+  <strong>{money(p.price_usd)}</strong>
+</div>
+
+<div className="meta">
+  <span>{t.stock}: {p.stock}</span>
+</div>
+
+<div className="product-options">
+  <label>
+    {lang === "ar" ? "اختر اللون" : "Choose Color"}
+    <select
+      value={(selectedOptions[p.id] || {}).color || ""}
+      onChange={e => setSelectedOptions(old => ({
+        ...old,
+        [p.id]: {
+          ...old[p.id],
+          color: e.target.value
+        }
+      }))}
+    >
+      <option value="">
+        {lang === "ar" ? "اختر اللون" : "Select color"}
+      </option>
+      {(p.colors || []).map(color => (
+        <option key={color} value={color}>{color}</option>
+      ))}
+    </select>
+  </label>
+
+  <label>
+    {lang === "ar" ? "اختر المقاس" : "Choose Size"}
+    <select
+      value={(selectedOptions[p.id] || {}).size || ""}
+      onChange={e => setSelectedOptions(old => ({
+        ...old,
+        [p.id]: {
+          ...old[p.id],
+          size: e.target.value
+        }
+      }))}
+    >
+      <option value="">
+        {lang === "ar" ? "اختر المقاس" : "Select size"}
+      </option>
+      {(p.sizes || []).map(size => (
+        <option key={size} value={size}>{size}</option>
+      ))}
+    </select>
+  </label>
+</div>
+
+<button className="add-btn" disabled={Number(p.stock)<=0} onClick={()=>add(p)}>
+  {t.add} <Plus size={16}/>
+</button>
           </article>)}</div>}
       </section>
 
