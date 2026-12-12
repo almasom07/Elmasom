@@ -247,7 +247,7 @@ deleted: adminArabic
         return;
       }
 
-      const [p, r] = await Promise.all([
+     const [p, r, c] = await Promise.all([
         supabase.from("products")
          .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id")
           .eq("is_active", true)
@@ -258,6 +258,10 @@ deleted: adminArabic
           .order("updated_at", { ascending: false })
           .limit(1)
           .maybeSingle()
+       supabase.from("categories")
+  .select("id,name,slug,image_url")
+  .eq("is_active", true)
+  .order("sort_order", { ascending: true })
       ]);
 
       if (!alive) return;
