@@ -1370,14 +1370,25 @@ function money(usd) {
                           </button>
                         </>
                       )}
+<div>
+  <b>{adminArabic ? "طريقة الدفع" : "Payment Method"}:</b>{" "}
+  {order.payment_method === "cash_on_delivery"
+    ? (adminArabic ? "الدفع عند الاستلام" : "Cash on Delivery")
+    : order.payment_method === "bank_transfer"
+    ? (adminArabic ? "تحويل بنكي" : "Bank Transfer")
+    : order.payment_method === "mobile_money"
+    ? (adminArabic ? "محفظة إلكترونية" : "Mobile Money")
+    : order.payment_method === "binance_pay"
+    ? "Binance Pay"
+    : order.payment_method === "usdt_trc20"
+    ? "USDT (TRC20)"
+    : order.payment_method || "—"}
+</div>
 
-                      <div>
-                        <b>{adminText.payment}:</b>{" "}
-                        {payment ? (paymentLabels[payment.status] || payment.status) : "—"}
-                        {payment?.transaction_reference && (
-                          <p>{adminText.transaction}: {payment.transaction_reference}</p>
-                        )}
-                      </div>
+<div>
+  <b>{adminText.payment}:</b>{" "}
+  {payment ? (paymentLabels[payment.status] || payment.status) : "—"}
+</div>
 
                       {canCancel && (
                         <button
