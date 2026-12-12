@@ -1,9 +1,10 @@
-
+```jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle,
-  LockKeyhole, LogOut, ClipboardList, RefreshCw, CheckCircle
+  LockKeyhole, LogOut, ClipboardList, RefreshCw, CheckCircle,
+  XCircle
 } from "lucide-react";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -204,6 +205,13 @@ export default function App() {
     status: adminArabic ? "حالة الطلب" : "Order status",
     payment: adminArabic ? "حالة الدفع" : "Payment status",
     markPaid: adminArabic ? "تأكيد استلام الدفع" : "Confirm payment received",
+    cancelOrder: adminArabic ? "إلغاء الطلب الآن" : "Cancel order now",
+    cancelledNotice: adminArabic
+      ? "هذا الطلب ملغي ولا يمكن إعادة تفعيله."
+      : "This order is cancelled and cannot be reactivated.",
+    paidCancelNotice: adminArabic
+      ? "لا يمكن إلغاء طلب مدفوع قبل معالجة استرداد المبلغ."
+      : "A paid order cannot be cancelled before its refund is handled.",
     noOrders: adminArabic ? "لا توجد طلبات." : "No orders found.",
     customer: adminArabic ? "بيانات العميل" : "Customer",
     address: adminArabic ? "عنوان التوصيل" : "Delivery address",
@@ -526,7 +534,6 @@ export default function App() {
       setAdminPassword("");
       setAdminOpen(true);
 
-      // Load directly after the permission check.
       setAdminLoading(true);
       const { data: orders, error: ordersError } = await supabase
         .from("orders")
@@ -632,7 +639,6 @@ export default function App() {
 
       if (orderError) throw orderError;
 
-      // Update only a pending payment record; never overwrite a verified payment.
       const paymentAmount = order.currency === "SSP" ? totalLocal : totalUsd;
       const { error: paymentError } = await supabase
         .from("payments")
@@ -657,6 +663,13 @@ export default function App() {
   async function updateOrderStatus(order, nextStatus) {
     if (!orderStatuses.includes(nextStatus)) return;
 
+    if (order.status === "cancelled" && nextStatus !== "cancelled") {
+      setAdminError(adminText.cancelledNotice);
+      return;
+    }
+
+    if (nextStatus === order.status) return;
+
     if (
       nextStatus === "cancelled" &&
       !window.confirm(adminText.confirmCancel)
@@ -680,7 +693,64 @@ export default function App() {
     }
   }
 
+  // One-click cancellation. The database trigger restores reserved stock.
+  async function cancelOrder(order) {
+    if (!order || order.status === "cancelled") return;
+
+    const payments = adminPayments[order.id] || [];
+    const hasPaidPayment = payments.some(payment => payment.status === "paid");
+
+    if (hasPaidPayment) {
+      setAdminError(adminText.paidCancelNotice);
+      return;
+    }
+
+    if (!["pending", "confirmed", "processing"].includes(order.status)) {
+      setAdminError(
+        adminArabic
+          ? "لا يمكن إلغاء الطلب في هذه المرحلة."
+          : "This order cannot be cancelled at this stage."
+      );
+      return;
+    }
+
+    setAdminUpdating(order.id);
+    setAdminError("");
+
+    try {
+      const { data, error: cancelError } = await supabase
+        .from("orders")
+        .update({ status: "cancelled" })
+        .eq("id", order.id)
+        .in("status", ["pending", "confirmed", "processing"])
+        .select("id,status")
+        .maybeSingle();
+
+      if (cancelError) throw cancelError;
+
+      if (!data) {
+        throw new Error(
+          adminArabic
+            ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
+            : "Order was not cancelled. Its status may have changed; refresh orders."
+        );
+      }
+
+      await loadAdminOrders();
+      setAdminError(
+        adminArabic
+          ? `تم إلغاء الطلب رقم ${order.order_number} وإعادة المخزون تلقائياً.`
+          : `Order #${order.order_number} was cancelled and stock was restored automatically.`
+      );
+    } catch (err) {
+      setAdminError(err.message || "تعذر إلغاء الطلب");
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
+
   async function confirmPayment(order) {
+    if (order.status === "cancelled") return;
     if (!window.confirm(adminText.confirmPaid)) return;
 
     const payments = adminPayments[order.id] || [];
@@ -1123,9 +1193,12 @@ export default function App() {
                   const items = adminItems[order.id] || [];
                   const payments = adminPayments[order.id] || [];
                   const payment = payments[0];
-                  const finalTotal = Number(order.total_usd);
                   const feeIsSet = order.delivery_fee_usd !== null &&
                     order.delivery_fee_usd !== undefined;
+
+                  const canCancel =
+                    ["pending", "confirmed", "processing"].includes(order.status) &&
+                    !payments.some(p => p.status === "paid");
 
                   return (
                     <section key={order.id} style={{
@@ -1168,8 +1241,14 @@ export default function App() {
                           {adminText.fee}:{" "}
                           {feeIsSet ? `$${Number(order.delivery_fee_usd).toFixed(2)}` : adminText.deliveryPending}
                         </p>
-                        <strong>{adminText.total}: ${finalTotal.toFixed(2)}</strong>
-                        {order.currency === "SSP" && order.total_local != null && (
+
+                        {feeIsSet ? (
+                          <strong>{adminText.total}: ${Number(order.total_usd).toFixed(2)}</strong>
+                        ) : (
+                          <strong>{adminText.total}: {adminText.deliveryPending}</strong>
+                        )}
+
+                        {feeIsSet && order.currency === "SSP" && order.total_local != null && (
                           <p>SSP {Number(order.total_local).toLocaleString()}</p>
                         )}
                       </div>
@@ -1202,7 +1281,7 @@ export default function App() {
                         {adminText.status}
                         <select
                           value={order.status}
-                          disabled={adminUpdating === order.id}
+                          disabled={adminUpdating === order.id || order.status === "cancelled"}
                           onChange={e => updateOrderStatus(order, e.target.value)}
                         >
                           {orderStatuses.map(status => (
@@ -1211,6 +1290,10 @@ export default function App() {
                         </select>
                       </label>
 
+                      {order.status === "cancelled" && (
+                        <p className="notice">{adminText.cancelledNotice}</p>
+                      )}
+
                       <div>
                         <b>{adminText.payment}:</b>{" "}
                         {payment ? (paymentLabels[payment.status] || payment.status) : "—"}
@@ -1218,6 +1301,35 @@ export default function App() {
                           <p>{adminText.transaction}: {payment.transaction_reference}</p>
                         )}
                       </div>
+
+                      {canCancel && (
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          style={{
+                            width: "100%",
+                            justifyContent: "center",
+                            color: "#b42318",
+                            border: "1px solid #b42318",
+                            padding: "12px",
+                            fontWeight: 700
+                          }}
+                          disabled={adminUpdating === order.id}
+                          onClick={() => cancelOrder(order)}
+                        >
+                          {adminUpdating === order.id ? (
+                            <RefreshCw size={16} />
+                          ) : (
+                            <XCircle size={17} />
+                          )}
+                          {adminText.cancelOrder}
+                        </button>
+                      )}
+
+                      {payments.some(p => p.status === "paid") &&
+                        order.status !== "cancelled" && (
+                          <p className="notice">{adminText.paidCancelNotice}</p>
+                        )}
 
                       {payment?.status === "pending" && feeIsSet && order.status !== "cancelled" && (
                         <button
@@ -1239,3 +1351,4 @@ export default function App() {
     </div>
   );
 }
+```
