@@ -64,6 +64,11 @@ const statusLabelsEn = {
   cancelled: "Cancelled"
 };
 
+function formatOrderReference(orderNumber) {
+  const digits = String(orderNumber ?? "").replace(/\D/g, "");
+  return digits ? `ELM-${digits.padStart(6, "0")}` : "";
+}
+
 const paymentLabels = {
   pending: "قيد الانتظار",
   paid: "تم الدفع",
@@ -1127,8 +1132,9 @@ function App() {
   async function trackOrder(e) {
     e.preventDefault(); setTrackingLoading(true); setTrackingError(""); setTrackingResult(null);
     try {
-      const number = Number(trackingNumber);
-      if (!Number.isSafeInteger(number) || number <= 0 || trackingPhone.trim().length < 5) throw new Error(rtl ? "أدخل رقم طلب ورقم هاتف صحيحين." : "Enter a valid order number and phone number.");
+      const referenceDigits = trackingNumber.trim().toUpperCase().replace(/^ELM[-\s]*/, "").replace(/^#/, "").replace(/\s/g, "");
+      const number = Number(referenceDigits);
+      if (!/^\d+$/.test(referenceDigits) || !Number.isSafeInteger(number) || number <= 0 || trackingPhone.trim().length < 5) throw new Error(rtl ? "أدخل الرقم المرجعي ورقم الهاتف المستخدم في الطلب." : "Enter the order reference and checkout phone number.");
       const { data, error } = await supabase.rpc("track_order_by_phone", { p_order_number: number, p_phone: trackingPhone.trim() });
       if (error) throw error;
       if (!data?.length) throw new Error(rtl ? "لم نعثر على طلب بهذه البيانات. تحقق من رقم الطلب والهاتف." : "No order matched those details. Check the order number and phone.");
@@ -1263,14 +1269,14 @@ function App() {
 
         <section className="tracking-section section" id="track-order">
           <div className="eyebrow">{rtl ? "خدمة العملاء" : "CUSTOMER SERVICE"}</div><h2>{rtl ? "تتبع طلبك" : "Track your order"}</h2>
-          <p>{rtl ? "أدخل رقم الطلب ورقم الهاتف المستخدم عند الشراء للاطلاع على آخر حالة لطلبك." : "Enter your order number and the phone number used at checkout to see its latest status."}</p>
+          <p>{rtl ? "أدخل الرقم المرجعي الذي استلمته بعد الطلب ورقم الهاتف نفسه الذي أدخلته عند الشراء لمعرفة حالة طلبك." : "Enter the reference shown after checkout and the same phone number used when placing the order."}</p>
           <form className="tracking-form" onSubmit={trackOrder}>
-            <label>{rtl ? "رقم الطلب" : "Order number"}<input inputMode="numeric" required value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} /></label>
+            <label>{rtl ? "الرقم المرجعي للطلب" : "Order reference"}<input inputMode="text" autoCapitalize="characters" placeholder="ELM-000012" required value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} /></label>
             <label>{rtl ? "رقم الهاتف" : "Phone number"}<input type="tel" required minLength={5} maxLength={40} value={trackingPhone} onChange={e => setTrackingPhone(e.target.value)} /></label>
             <button className="gold-btn" type="submit" disabled={trackingLoading}>{trackingLoading ? "..." : (rtl ? "تتبع الطلب" : "Track order")}</button>
           </form>
           {trackingError && <p className="notice error-notice">{trackingError}</p>}
-          {trackingResult && <div className="tracking-result"><strong>#{trackingResult.order_number}</strong><span>{rtl ? (statusLabels[trackingResult.status] || trackingResult.status) : (statusLabelsEn[trackingResult.status] || trackingResult.status)}</span><small>{rtl ? "تاريخ الطلب" : "Order date"}: {new Date(trackingResult.created_at).toLocaleString()}</small>{trackingResult.delivery_city && <small>{rtl ? "مدينة التوصيل" : "Delivery city"}: {trackingResult.delivery_city}</small>}<small>{rtl ? "رسوم التوصيل" : "Delivery fee"}: {trackingResult.delivery_fee_usd == null ? (rtl ? "لم تحدد بعد" : "Not set yet") : "$" + Number(trackingResult.delivery_fee_usd).toFixed(2)}</small><small>{rtl ? "الإجمالي" : "Total"}: {trackingResult.total_usd == null ? (rtl ? "سيتم تأكيده" : "To be confirmed") : "$" + Number(trackingResult.total_usd).toFixed(2)}</small></div>}
+          {trackingResult && <div className="tracking-result"><strong dir="ltr">{formatOrderReference(trackingResult.order_number)}</strong><span>{rtl ? (statusLabels[trackingResult.status] || trackingResult.status) : (statusLabelsEn[trackingResult.status] || trackingResult.status)}</span><small>{rtl ? "تاريخ الطلب" : "Order date"}: {new Date(trackingResult.created_at).toLocaleString()}</small>{trackingResult.delivery_city && <small>{rtl ? "مدينة التوصيل" : "Delivery city"}: {trackingResult.delivery_city}</small>}<small>{rtl ? "رسوم التوصيل" : "Delivery fee"}: {trackingResult.delivery_fee_usd == null ? (rtl ? "لم تحدد بعد" : "Not set yet") : "$" + Number(trackingResult.delivery_fee_usd).toFixed(2)}</small><small>{rtl ? "الإجمالي" : "Total"}: {trackingResult.total_usd == null ? (rtl ? "سيتم تأكيده" : "To be confirmed") : "$" + Number(trackingResult.total_usd).toFixed(2)}</small></div>}
         </section>
         <section className="policies-section section" id="policies"><div className="eyebrow">ELMASOM · CUSTOMER CARE</div><h2>{rtl ? "سياسات المتجر والتوصيل" : "Store & delivery policies"}</h2>
           <div className="policy-grid">
@@ -1367,7 +1373,8 @@ function App() {
               <div className="success-panel">
                 <div className="success-icon"><CheckCircle size={34} /></div>
                 <h3>{t.success}</h3>
-                <p>{t.orderNumber}: <strong>{orderResult.order_number}</strong></p>
+                <p>{rtl ? "الرقم المرجعي للطلب" : "Order reference"}: <strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong></p>
+                <p className="small-note">{rtl ? "احتفظ بهذا الرقم، واستخدمه مع رقم الهاتف الذي أدخلته عند الشراء لتتبع حالة طلبك." : "Keep this reference. Use it with the phone number entered at checkout to track your order."}</p>
                 <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
                 {orderResult?.payment_method !== "cash_on_delivery" && (
