@@ -249,7 +249,7 @@ deleted: adminArabic
 
       const [p, r] = await Promise.all([
         supabase.from("products")
-          .select("id,name,description,price_usd,stock,image_urls,sizes,colors")
+         .select("id,name,description,price_usd,stock,image_urls,sizes,colors,category_id")
           .eq("is_active", true)
           .order("created_at", { ascending: false }),
         supabase.from("exchange_rates")
