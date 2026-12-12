@@ -41,7 +41,17 @@ const heroSlides = [
   { background: "photo-1503342217505-b0a15ec3261c", model: "photo-1539109136881-3be0616acf4b", ar: "جودة تختارها.. وأناقة تعيشها", en: "Quality you choose. Style you live." },
   { background: "photo-1523398002811-999ca8dec234", model: "photo-1483985988355-763728e1935b", ar: "لأنك تستحق الأفضل دائماً", en: "Because you deserve the best" },
   { background: "photo-1509631179647-0177331693ae", model: "photo-1490481651871-ab68de25d43d", ar: "أسلوبك.. بصمتك الخاصة", en: "Your style. Your signature." },
-  { background: "photo-1534528741775-53994a69daeb", model: "photo-1525507119028-ed4c629a60a3", ar: "تسوّق بثقة.. وتألق كل يوم", en: "Shop with confidence. Shine every day" }
+  { background: "photo-1534528741775-53994a69daeb", model: "photo-1525507119028-ed4c629a60a3", ar: "تسوّق بثقة.. وتألق كل يوم", en: "Shop with confidence. Shine every day" },
+  { background: "photo-1521572163474-6864f9cf17ab", model: "photo-1520975958225-5e3c6f3b8c2f", ar: "أساسيات أنيقة لكل يوم", en: "Elevate your everyday essentials" },
+  { background: "photo-1512436991641-6745cdb1723f", model: "photo-1529139574466-a303027c1d8b", ar: "تألّق ببساطة.. وتميّز بثقة", en: "Effortless looks. Lasting confidence" },
+  { background: "photo-1483985988355-763728e1935b", model: "photo-1524504388940-b1c1722653e1", ar: "اختَر ما يشبه شخصيتك", en: "Wear what feels like you" },
+  { background: "photo-1529139574466-a303027c1d8b", model: "photo-1506794778202-cad84cf45f1d", ar: "أناقة تجمع بين الراحة والفخامة", en: "Comfort meets refined style" },
+  { background: "photo-1490481651871-ab68de25d43d", model: "photo-1508214751196-bcfd4ca60f91", ar: "كل يوم فرصة لإطلالة جديدة", en: "A fresh look for every new day" },
+  { background: "photo-1525507119028-ed4c629a60a3", model: "photo-1500648767791-00dcc994a43e", ar: "تفاصيل تصنع حضورك", en: "Details that define your presence" },
+  { background: "photo-1515886657613-9f3515b0c78f", model: "photo-1529139574466-a303027c1d8b", ar: "ذوقك يستحق الأفضل", en: "Your taste deserves the best" },
+  { background: "photo-1503342217505-b0a15ec3261c", model: "photo-1534528741775-53994a69daeb", ar: "اكتشف مجموعتك المفضلة", en: "Discover your new favorites" },
+  { background: "photo-1539109136881-3be0616acf4b", model: "photo-1509631179647-0177331693ae", ar: "حضور أنيق في كل مناسبة", en: "Make every moment stylish" },
+  { background: "photo-1523398002811-999ca8dec234", model: "photo-1490481651871-ab68de25d43d", ar: "المعصوم.. اختيارات تليق بك", en: "Elmasom. Made for your style" }
 ].map(slide => ({
   ...slide,
   background: `https://images.unsplash.com/${slide.background}?auto=format&fit=crop&w=2000&q=82`,
@@ -1407,6 +1417,7 @@ function App() {
           }}
           aria-label={rtl ? "عروض وتشكيلات المعصوم" : "Elmasom featured collections"}
         >
+          <img key={currentHero.background} className="hero-background-image" src={currentHero.background} alt="" aria-hidden="true" fetchPriority="high" />
           <div className="hero-gifts" />
           <div className="hero-banner-copy" key={heroIndex}>
             <span>{rtl ? "مرحباً بكم في" : "WELCOME TO"}</span>
@@ -1414,7 +1425,7 @@ function App() {
             <p>{rtl ? currentHero.ar : currentHero.en}</p>
             <a className="gold-btn" href="#shop">{rtl ? "تسوق الآن" : "SHOP NOW"} <ShoppingBag size={18} /></a>
           </div>
-          <img className="hero-model" src={currentHero.model} alt={rtl ? "عارض أزياء من تشكيلة المعصوم" : "Elmasom fashion model"} fetchPriority="high" />
+          <img key={currentHero.model} className="hero-model" src={currentHero.model} alt={rtl ? "عارض أزياء من تشكيلة المعصوم" : "Elmasom fashion model"} fetchPriority="high" />
           <div className="hero-arrows">
             <button type="button" onClick={() => changeHero(-1)} aria-label={rtl ? "الصورة السابقة" : "Previous slide"}>‹</button>
             <button type="button" onClick={() => changeHero(1)} aria-label={rtl ? "الصورة التالية" : "Next slide"}>›</button>
