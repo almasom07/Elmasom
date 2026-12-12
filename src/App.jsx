@@ -119,6 +119,13 @@ const categoryTranslations = {
   "kids-clothing": "Kids' Clothing"
 };
 
+const colorTranslations = {
+  black: "أسود", white: "أبيض", beige: "بيج", blue: "أزرق", navy: "كحلي",
+  "navy blue": "أزرق داكن", red: "أحمر", green: "أخضر", yellow: "أصفر",
+  pink: "وردي", purple: "بنفسجي", gray: "رمادي", grey: "رمادي", brown: "بني",
+  orange: "برتقالي", gold: "ذهبي", silver: "فضي", cream: "كريمي"
+};
+
 const categoryIcons = {
   "mens-clothing": Shirt,
   "womens-clothing": Shirt,
@@ -249,7 +256,10 @@ const copy = {
 };
 
 function App() {
-  const [lang, setLang] = useState("ar");
+  const [lang, setLang] = useState(() => {
+    try { return window.localStorage.getItem("elmasom-language") === "en" ? "en" : "ar"; }
+    catch { return "ar"; }
+  });
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const heroTouchStart = useRef(null);
@@ -328,6 +338,19 @@ function App() {
   const t = copy[lang];
   const rtl = lang === "ar";
   const currentHero = heroSlides[heroIndex];
+  useEffect(() => {
+    try { window.localStorage.setItem("elmasom-language", lang); } catch { /* storage may be unavailable */ }
+    document.documentElement.lang = lang;
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    document.title = rtl ? "المعصوم | متجر إلكتروني" : "Elmasom | Online Store";
+  }, [lang, rtl]);
+
+  function getColorLabel(value) {
+    if (!value) return "";
+    const normalized = String(value).trim().toLowerCase();
+    if (!rtl) return value;
+    return colorTranslations[normalized] || value;
+  }
   useEffect(() => {
     if (heroPaused) return undefined;
     const timer = window.setInterval(() => {
@@ -1392,7 +1415,7 @@ function App() {
           <i />
           <button type="button" onClick={() => setSupportInfo("delivery")}><span className="motorbike-mark" aria-hidden="true">🏍️</span> {rtl ? "بودا" : "Boda"}</button>
         </div>
-        <button className="top-language" onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={17} /> {lang === "ar" ? "العربية" : "English"}⌄</button>
+        <button className="top-language" type="button" aria-label={rtl ? "Switch language to English" : "تغيير اللغة إلى العربية"} onClick={() => setLang(lang === "ar" ? "en" : "ar")}><Globe size={17} /> {lang === "ar" ? "English" : "العربية"}⌄</button>
       </div>
 
       <header className="header">
@@ -1503,7 +1526,7 @@ function App() {
                       <div className="meta"><span>{t.stock}: {product.stock}</span><span className={Number(product.stock)>0 ? "stock-available":"stock-empty"}>{Number(product.stock)>0 ? (rtl?"متوفر":"Available") : (rtl?"غير متوفر":"Unavailable")}</span></div>
                       {(colors.length>0 || sizes.length>0) && (
                         <div className="product-options">
-                          {colors.length>0 && <label>{t.chooseColor}<select value={options.color||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{colors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>}
+                          {colors.length>0 && <label>{t.chooseColor}<select value={options.color||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
                           {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
                         </div>
                       )}
@@ -1582,7 +1605,7 @@ function App() {
               <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
               <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className="quick-view-stock">{Number(quickViewProduct.stock)>0 ? (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
-              {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{color}</option>)}</select></label>}
+              {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
               {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
               <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{const chosen=selectedOptions[quickViewProduct.id]||{};if((quickViewProduct.colors||[]).length&&!chosen.color){alert(rtl?"يرجى اختيار اللون أولاً":"Please select a color first");return;}if((quickViewProduct.sizes||[]).length&&!chosen.size){alert(rtl?"يرجى اختيار المقاس أولاً":"Please select a size first");return;}add(quickViewProduct);setQuickViewProduct(null);}}>{t.add}<ShoppingBag size={17}/></button>
             </div>
@@ -1609,7 +1632,7 @@ function App() {
                       <div className="cart-details">
                         <b>{getProductName(item)}</b>
                         <span>{money(item.price_usd)}</span>
-                        {item.selectedColor && <span>{t.color}: {item.selectedColor}</span>}
+                        {item.selectedColor && <span>{t.color}: {getColorLabel(item.selectedColor)}</span>}
                         {item.selectedSize && <span>{t.size}: {item.selectedSize}</span>}
                         <div className="qty">
                           <button onClick={() => changeQty(item.cartId, -1)}><Minus size={14} /></button>
