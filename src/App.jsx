@@ -247,8 +247,7 @@ function App() {
     logout: rtl ? "تسجيل الخروج" : "Log out",
     refresh: rtl ? "تحديث الطلبات" : "Refresh orders",
     fee: rtl ? "رسوم التوصيل بالدولار" : "Delivery fee in USD",
-    saveFee: rtl ? "حفظ الرسوم والإجمالي" : "Save fee and total",    status: rtl ? "حالة الطلب" : "Order status",
-    payment: rtl ? "حالة الدفع" : "Payment status",
+    saveFee: rtl ? "حفظ الرسوم والإجمالي" : "Save fee and total",    status: rtl ? "حالة الطلب" : "Order status",    payment: rtl ? "حالة الدفع" : "Payment status",
     markPaid: rtl ? "تأكيد استلام الدفع" : "Confirm payment received",
     cancelOrder: rtl ? "إلغاء الطلب الآن" : "Cancel order now",
     deleteCancelled: rtl ? "حذف الطلب نهائياً" : "Delete order permanently",
@@ -337,6 +336,69 @@ function App() {
 
     load();
     return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let alive = true;
+
+    async function syncAdminSession(session) {
+      if (!session?.user) {
+        if (!alive) return;
+        setAdminUser(null);
+        setAdminAllowed(false);
+        setAdminOrders([]);
+        setAdminItems({});
+        setAdminPayments({});
+        setAdminFees({});
+        return;
+      }
+
+      try {
+        const { data: allowed, error: roleError } = await supabase.rpc("is_admin");
+        if (roleError) throw roleError;
+        if (!alive) return;
+
+        if (allowed === true) {
+          setAdminUser(session.user);
+          setAdminAllowed(true);
+          await loadAdminOrders(true);
+        } else {
+          setAdminUser(null);
+          setAdminAllowed(false);
+          setAdminOrders([]);
+          setAdminItems({});
+          setAdminPayments({});
+          setAdminFees({});
+        }
+      } catch (err) {
+        if (!alive) return;
+        setAdminUser(null);
+        setAdminAllowed(false);
+        setAdminOrders([]);
+        setAdminItems({});
+        setAdminPayments({});
+        setAdminFees({});
+        setAdminError(err.message || "Could not verify administrator session");
+      }
+    }
+
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) {
+        if (alive) setAdminError(sessionError.message);
+        return;
+      }
+      syncAdminSession(data.session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      Promise.resolve().then(() => syncAdminSession(session));
+    });
+
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -497,8 +559,7 @@ function App() {
       setProducts(old => old.map(product => {
         const ordered = cart
           .filter(item => item.id === product.id)          .reduce((sum, item) => sum + item.qty, 0);
-        return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };
-      }));
+        return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };      }));
     } catch (err) {
       console.error("Checkout error:", err);
       setCheckoutError(err?.message || t.genericError);
@@ -747,8 +808,7 @@ function App() {
         .maybeSingle();
 
       if (cancelError) throw cancelError;
-      if (!data) throw new Error(rtl
-        ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
+      if (!data) throw new Error(rtl        ? "لم يتم إلغاء الطلب. ربما تغيرت حالته؛ حدّث الطلبات."
         : "Order was not cancelled. Its status may have changed; refresh orders.");
 
       await loadAdminOrders();
@@ -997,8 +1057,7 @@ function App() {
           </div>
         </section>
 
-        <section className="contact section" id="contact">
-          <div className="eyebrow">ELMASOM STORE</div>
+        <section className="contact section" id="contact">          <div className="eyebrow">ELMASOM STORE</div>
           <h2>{t.contact}</h2>
           <p>South Sudan</p>
           <a href="https://wa.me/" target="_blank" rel="noreferrer">
