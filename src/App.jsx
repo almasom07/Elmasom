@@ -240,6 +240,12 @@ function App() {
   const [receiptMessage, setReceiptMessage] = useState("");
   const [adminReceipts, setAdminReceipts] = useState({});
   const [newReceiptCount, setNewReceiptCount] = useState(0);
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [trackingPhone, setTrackingPhone] = useState("");
+  const [trackingResult, setTrackingResult] = useState(null);
+  const [trackingError, setTrackingError] = useState("");
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [adminActivity, setAdminActivity] = useState([]);
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
@@ -657,6 +663,8 @@ function App() {
         groupedReceipts[receipt.order_id].push(receipt);
       });
       setAdminReceipts(groupedReceipts);
+      const { data: activityRows, error: activityError } = await supabase.from("admin_activity_log").select("id,actor_user_id,entity_type,entity_id,action,changes,created_at").order("created_at", { ascending: false }).limit(20);
+      if (!activityError) setAdminActivity(activityRows || []);
 
       setAdminFees(old => {
         const next = { ...old };
@@ -1075,9 +1083,25 @@ function App() {
     }
   }
 
+  async function trackOrder(e) {
+    e.preventDefault(); setTrackingLoading(true); setTrackingError(""); setTrackingResult(null);
+    try {
+      const number = Number(trackingNumber);
+      if (!Number.isSafeInteger(number) || number <= 0 || trackingPhone.trim().length < 5) throw new Error(rtl ? "أدخل رقم طلب ورقم هاتف صحيحين." : "Enter a valid order number and phone number.");
+      const { data, error } = await supabase.rpc("track_order_by_phone", { p_order_number: number, p_phone: trackingPhone.trim() });
+      if (error) throw error;
+      if (!data?.length) throw new Error(rtl ? "لم نعثر على طلب بهذه البيانات. تحقق من رقم الطلب والهاتف." : "No order matched those details. Check the order number and phone.");
+      setTrackingResult(data[0]);
+    } catch (err) { setTrackingError(err.message || (rtl ? "تعذر تتبع الطلب." : "Could not track this order.")); }
+    finally { setTrackingLoading(false); }
+  }
+
   const visibleOrders = adminStatusFilter === "all"
     ? adminOrders
     : adminOrders.filter(order => order.status === adminStatusFilter);
+  const paidOrders = adminOrders.filter(order => (adminPayments[order.id] || []).some(payment => payment.status === "paid"));
+  const paidRevenueUsd = paidOrders.reduce((sum, order) => sum + Number(order.total_usd || 0), 0);
+  const lowStockProducts = adminProducts.filter(product => product.is_active && Number(product.stock) <= 5);
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
@@ -1196,6 +1220,25 @@ function App() {
           </aside>
         </section>
 
+        <section className="tracking-section section" id="track-order">
+          <div className="eyebrow">{rtl ? "خدمة العملاء" : "CUSTOMER SERVICE"}</div><h2>{rtl ? "تتبع طلبك" : "Track your order"}</h2>
+          <p>{rtl ? "أدخل رقم الطلب ورقم الهاتف المستخدم عند الشراء للاطلاع على آخر حالة لطلبك." : "Enter your order number and the phone number used at checkout to see its latest status."}</p>
+          <form className="tracking-form" onSubmit={trackOrder}>
+            <label>{rtl ? "رقم الطلب" : "Order number"}<input inputMode="numeric" required value={trackingNumber} onChange={e => setTrackingNumber(e.target.value)} /></label>
+            <label>{rtl ? "رقم الهاتف" : "Phone number"}<input type="tel" required minLength={5} maxLength={40} value={trackingPhone} onChange={e => setTrackingPhone(e.target.value)} /></label>
+            <button className="gold-btn" type="submit" disabled={trackingLoading}>{trackingLoading ? "..." : (rtl ? "تتبع الطلب" : "Track order")}</button>
+          </form>
+          {trackingError && <p className="notice error-notice">{trackingError}</p>}
+          {trackingResult && <div className="tracking-result"><strong>#{trackingResult.order_number}</strong><span>{rtl ? (statusLabels[trackingResult.status] || trackingResult.status) : (statusLabelsEn[trackingResult.status] || trackingResult.status)}</span><small>{rtl ? "تاريخ الطلب" : "Order date"}: {new Date(trackingResult.created_at).toLocaleString()}</small>{trackingResult.delivery_city && <small>{rtl ? "مدينة التوصيل" : "Delivery city"}: {trackingResult.delivery_city}</small>}<small>{rtl ? "رسوم التوصيل" : "Delivery fee"}: {trackingResult.delivery_fee_usd == null ? (rtl ? "لم تحدد بعد" : "Not set yet") : "$" + Number(trackingResult.delivery_fee_usd).toFixed(2)}</small><small>{rtl ? "الإجمالي" : "Total"}: {trackingResult.total_usd == null ? (rtl ? "سيتم تأكيده" : "To be confirmed") : "$" + Number(trackingResult.total_usd).toFixed(2)}</small></div>}
+        </section>
+        <section className="policies-section section" id="policies"><div className="eyebrow">ELMASOM · CUSTOMER CARE</div><h2>{rtl ? "سياسات المتجر والتوصيل" : "Store & delivery policies"}</h2>
+          <div className="policy-grid">
+            <article><h3>{rtl ? "التوصيل" : "Delivery"}</h3><p>{rtl ? "تختلف رسوم ومدة التوصيل حسب المدينة والمنطقة. يتواصل فريق المعصوم معك لتأكيد الرسوم والمبلغ النهائي قبل الدفع أو التسليم." : "Delivery fees and timing depend on your city and area. Our team confirms the fee and final amount before payment or dispatch."}</p></article>
+            <article><h3>{rtl ? "الاستبدال والاسترجاع" : "Returns & exchanges"}</h3><p>{rtl ? "يرجى التواصل معنا قبل إعادة أي منتج. تتم مراجعة حالة المنتج والطلب أولاً، وتأكيد إمكانية الاستبدال أو الاسترجاع وشروطه عبر خدمة العملاء." : "Please contact us before returning an item. We review the order and product condition, then confirm eligibility and terms."}</p></article>
+            <article><h3>{rtl ? "الخصوصية" : "Privacy"}</h3><p>{rtl ? "نستخدم بيانات الاسم والهاتف والبريد والعنوان لمعالجة الطلب والتواصل بشأنه فقط، ولا نعرض بيانات العملاء للعامة." : "Your name, phone, email and address are used to process and support your order. Customer details are not public."}</p></article>
+            <article><h3>{rtl ? "الدفع والتحقق" : "Payments"}</h3><p>{rtl ? "رفع الإيصال لا يعني اعتماد الدفع. يتم تأكيد الدفع بعد مراجعة الإدارة ووصول المبلغ فعلياً." : "Uploading a receipt does not confirm payment. Payment is confirmed only after funds are verified."}</p></article>
+          </div><p className="policy-contact">{rtl ? "للاستفسار أو طلب الاستبدال والاسترجاع، تواصل معنا عبر" : "For questions, returns or exchanges, contact us via"} <a href="https://wa.me/211981053572" target="_blank" rel="noreferrer">WhatsApp</a> · <a href="mailto:almasom2015@gmail.com">Email</a>.</p>
+        </section>
         <section className="story section">
           <div className="story-mark">E</div>
           <div><div className="eyebrow">ELMASOM</div><h2>{t.story}</h2><p>{t.storyText}</p></div>
@@ -1219,6 +1262,7 @@ function App() {
       <footer>
         <a className="brand" href="#home"><span className="crown">♛</span><span>Elmasom <b>Store</b></span></a>
         <span>{rtl ? "جنوب السودان · تسوق بثقة" : t.footer}</span>
+        <nav className="footer-links"><a href="#track-order">{rtl ? "تتبع الطلب" : "Track order"}</a><a href="#policies">{rtl ? "السياسات" : "Policies"}</a><a href="#contact">{rtl ? "تواصل معنا" : "Contact"}</a></nav>
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
 
@@ -1389,6 +1433,11 @@ function App() {
                   </div>
                 </div>
 
+                <section className="admin-report-grid">
+                  <div><small>{rtl ? "إجمالي الطلبات" : "Orders"}</small><strong>{adminOrders.length}</strong></div><div><small>{rtl ? "طلبات مدفوعة" : "Paid orders"}</small><strong>{paidOrders.length}</strong></div><div><small>{rtl ? "إيراد مدفوع (USD)" : "Paid revenue (USD)"}</small><strong>${paidRevenueUsd.toFixed(2)}</strong></div><div><small>{rtl ? "طلبات مفتوحة" : "Open orders"}</small><strong>{adminOrders.filter(o => ["pending","confirmed","processing","shipped"].includes(o.status)).length}</strong></div>
+                </section>
+                <section className="admin-audit-panel"><div className="admin-panel-heading"><h3>{rtl ? "تنبيهات المخزون المنخفض" : "Low stock alerts"}</h3><span>{lowStockProducts.length}</span></div>{!showProductsAdmin ? <p className="small-note">{rtl ? "افتح إدارة المنتجات لتحميل بيانات المخزون." : "Open product management to load stock levels."}</p> : (lowStockProducts.length ? lowStockProducts.map(p => <p className="stock-alert-row" key={p.id}><b>{p.name}</b><span>{rtl ? "المتبقي " : "Left "}{p.stock}</span></p>) : <p className="small-note">{rtl ? "لا توجد منتجات نشطة بمخزون منخفض (5 أو أقل)." : "No active products have low stock (5 or fewer)."}</p>)}</section>
+                <section className="admin-audit-panel"><div className="admin-panel-heading"><h3>{rtl ? "سجل نشاط الإدارة" : "Admin activity log"}</h3><span>{adminActivity.length}</span></div>{adminActivity.length ? adminActivity.map(x => <p className="audit-row" key={x.id}><b>{x.entity_type} · {x.action}</b><span>{new Date(x.created_at).toLocaleString()}</span><small>{JSON.stringify(x.changes)}</small></p>) : <p className="small-note">{rtl ? "لا توجد تغييرات مسجلة بعد." : "No activity recorded yet."}</p>}</section>
                 <div className="admin-products-toolbar">
                   <button className="gold-btn" type="button" onClick={() => { setShowProductsAdmin(v => !v); if (!showProductsAdmin) loadAdminProducts(); }}>
                     <Store size={16} />{rtl ? "إدارة المنتجات" : "Manage products"}
