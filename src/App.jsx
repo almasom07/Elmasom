@@ -766,7 +766,43 @@ function money(usd) {
       setAdminUpdating(null);
     }
   }
+  // Permanently delete cancelled orders only.
+  async function deleteCancelledOrder(order) {
+    if (!order || order.status !== "cancelled") return;
 
+    if (!window.confirm(adminText.confirmDelete)) return;
+
+    setAdminUpdating(order.id);
+    setAdminError("");
+
+    try {
+      const { data, error: deleteError } = await supabase
+        .from("orders")
+        .delete()
+        .eq("id", order.id)
+        .eq("status", "cancelled")
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError) throw deleteError;
+
+      if (!data) {
+        throw new Error(
+          adminArabic
+            ? "تعذر حذف الطلب. حدّث القائمة وحاول مجدداً."
+            : "Order was not deleted. Refresh and try again."
+        );
+      }
+
+      await loadAdminOrders();
+      setAdminError(adminText.deleted);
+
+    } catch (err) {
+      setAdminError(err.message || "تعذر حذف الطلب");
+    } finally {
+      setAdminUpdating(null);
+    }
+  }
   async function confirmPayment(order) {
     if (order.status === "cancelled") return;
     if (!window.confirm(adminText.confirmPaid)) return;
@@ -1307,9 +1343,32 @@ function money(usd) {
                           ))}
                         </select>
                       </label>
-
                       {order.status === "cancelled" && (
-                        <p className="notice">{adminText.cancelledNotice}</p>
+                        <>
+                          <p className="notice">{adminText.cancelledNotice}</p>
+
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            style={{
+                              width: "100%",
+                              justifyContent: "center",
+                              color: "#b42318",
+                              border: "1px solid #b42318",
+                              padding: "12px",
+                              fontWeight: 700
+                            }}
+                            disabled={adminUpdating === order.id}
+                            onClick={() => deleteCancelledOrder(order)}
+                          >
+                            {adminUpdating === order.id ? (
+                              <RefreshCw size={16} />
+                            ) : (
+                              <XCircle size={17} />
+                            )}
+                            {adminText.deleteCancelled}
+                          </button>
+                        </>
                       )}
 
                       <div>
