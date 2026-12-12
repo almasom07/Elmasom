@@ -206,6 +206,13 @@ export default function App() {
     payment: adminArabic ? "حالة الدفع" : "Payment status",
     markPaid: adminArabic ? "تأكيد استلام الدفع" : "Confirm payment received",
     cancelOrder: adminArabic ? "إلغاء الطلب الآن" : "Cancel order now",
+    deleteCancelled: adminArabic ? "حذف الطلب نهائياً" : "Delete order permanently",
+confirmDelete: adminArabic
+  ? "هل أنت متأكد من حذف هذا الطلب نهائياً؟ لا يمكن التراجع."
+  : "Permanently delete this order? This cannot be undone.",
+deleted: adminArabic
+  ? "تم حذف الطلب نهائياً."
+  : "Order permanently deleted.",
     cancelledNotice: adminArabic
       ? "هذا الطلب ملغي ولا يمكن إعادة تفعيله."
       : "This order is cancelled and cannot be reactivated.",
