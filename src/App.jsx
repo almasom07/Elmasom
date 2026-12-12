@@ -239,6 +239,7 @@ function App() {
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState("");
   const [adminReceipts, setAdminReceipts] = useState({});
+  const [newReceiptCount, setNewReceiptCount] = useState(0);
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
