@@ -30,6 +30,24 @@ function createClientRequestId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+
+const heroSlides = [
+  { background: "photo-1529139574466-a303027c1d8b", model: "photo-1515886657613-9f3515b0c78f", ar: "أناقة تليق بك في كل وقت", en: "Style that speaks for you" },
+  { background: "photo-1539109136881-3be0616acf4b", model: "photo-1534528741775-53994a69daeb", ar: "إطلالة مميزة.. حضور لا يُنسى", en: "Make every entrance memorable" },
+  { background: "photo-1525507119028-ed4c629a60a3", model: "photo-1509631179647-0177331693ae", ar: "اختيارات عصرية بذوق رفيع", en: "Modern picks. Timeless taste." },
+  { background: "photo-1483985988355-763728e1935b", model: "photo-1503342217505-b0a15ec3261c", ar: "جدّد إطلالتك واكتشف أسلوبك", en: "Refresh your look, own your style" },
+  { background: "photo-1490481651871-ab68de25d43d", model: "photo-1523398002811-999ca8dec234", ar: "تفاصيل صغيرة.. فرق كبير", en: "The details make the difference" },
+  { background: "photo-1515886657613-9f3515b0c78f", model: "photo-1529139574466-a303027c1d8b", ar: "ثقة تبدأ من اختيارك", en: "Confidence starts with your choice" },
+  { background: "photo-1503342217505-b0a15ec3261c", model: "photo-1539109136881-3be0616acf4b", ar: "جودة تختارها.. وأناقة تعيشها", en: "Quality you choose. Style you live." },
+  { background: "photo-1523398002811-999ca8dec234", model: "photo-1483985988355-763728e1935b", ar: "لأنك تستحق الأفضل دائماً", en: "Because you deserve the best" },
+  { background: "photo-1509631179647-0177331693ae", model: "photo-1490481651871-ab68de25d43d", ar: "أسلوبك.. بصمتك الخاصة", en: "Your style. Your signature." },
+  { background: "photo-1534528741775-53994a69daeb", model: "photo-1525507119028-ed4c629a60a3", ar: "تسوّق بثقة.. وتألق كل يوم", en: "Shop with confidence. Shine every day" }
+].map(slide => ({
+  ...slide,
+  background: `https://images.unsplash.com/${slide.background}?auto=format&fit=crop&w=2000&q=82`,
+  model: `https://images.unsplash.com/${slide.model}?auto=format&fit=crop&w=1000&q=85`
+}));
+
 const showcase =
   "https://ncpuhzhitamycnfsvosh.supabase.co/storage/v1/object/public/products/Elmasom%20Store%20Premium%20T-Shirt%20Showcase.png";
 
@@ -222,6 +240,9 @@ const copy = {
 
 function App() {
   const [lang, setLang] = useState("ar");
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const heroTouchStart = useRef(null);
   const [currency, setCurrency] = useState("USD");
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -293,6 +314,18 @@ function App() {
 
   const t = copy[lang];
   const rtl = lang === "ar";
+  const currentHero = heroSlides[heroIndex];
+  useEffect(() => {
+    if (heroPaused) return undefined;
+    const timer = window.setInterval(() => {
+      setHeroIndex(index => (index + 1) % heroSlides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [heroPaused]);
+  const changeHero = direction => {
+    setHeroIndex(index => (index + direction + heroSlides.length) % heroSlides.length);
+  };
+
   const currentStatusLabels = rtl ? statusLabels : statusLabelsEn;
   const currentPaymentLabels = rtl ? paymentLabels : paymentLabelsEn;
 
@@ -1359,17 +1392,38 @@ function App() {
       </nav>
 
       <main>
-        <section className="hero-banner" id="home">
+        <section
+          className="hero-banner"
+          id="home"
+          style={{ backgroundImage: `linear-gradient(90deg,rgba(5,5,5,.82),rgba(5,5,5,.38) 55%,rgba(5,5,5,.18)), url("${currentHero.background}")` }}
+          onMouseEnter={() => setHeroPaused(true)}
+          onMouseLeave={() => setHeroPaused(false)}
+          onTouchStart={event => { heroTouchStart.current = event.touches[0].clientX; }}
+          onTouchEnd={event => {
+            if (heroTouchStart.current === null) return;
+            const delta = event.changedTouches[0].clientX - heroTouchStart.current;
+            if (Math.abs(delta) > 45) changeHero(delta > 0 ? -1 : 1);
+            heroTouchStart.current = null;
+          }}
+          aria-label={rtl ? "عروض وتشكيلات المعصوم" : "Elmasom featured collections"}
+        >
           <div className="hero-gifts" />
-          <div className="hero-banner-copy">
+          <div className="hero-banner-copy" key={heroIndex}>
             <span>{rtl ? "مرحباً بكم في" : "WELCOME TO"}</span>
             <h1>{rtl ? "المعصوم" : "ELMASOM"}</h1>
-            <p>{rtl ? "جودة عالية .. أسعار مميزة .. تسوق بكل ثقة" : "Quality products · Great prices · Shop with confidence"}</p>
+            <p>{rtl ? currentHero.ar : currentHero.en}</p>
             <a className="gold-btn" href="#shop">{rtl ? "تسوق الآن" : "SHOP NOW"} <ShoppingBag size={18} /></a>
           </div>
-          <img className="hero-model" src="https://images.unsplash.com/photo-1634509319985-32e4750dc78c?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1100" alt="Elmasom fashion collection" />
-          <div className="hero-arrows"><a href="#shop">‹</a><a href="#shop">›</a></div>
-          <div className="hero-dots"><b /><i /><i /><i /></div>
+          <img className="hero-model" src={currentHero.model} alt={rtl ? "عارض أزياء من تشكيلة المعصوم" : "Elmasom fashion model"} fetchPriority="high" />
+          <div className="hero-arrows">
+            <button type="button" onClick={() => changeHero(-1)} aria-label={rtl ? "الصورة السابقة" : "Previous slide"}>‹</button>
+            <button type="button" onClick={() => changeHero(1)} aria-label={rtl ? "الصورة التالية" : "Next slide"}>›</button>
+          </div>
+          <div className="hero-dots" role="tablist" aria-label={rtl ? "اختيار صورة العرض" : "Choose featured slide"}>
+            {heroSlides.map((slide, index) => (
+              <button key={slide.background} type="button" className={index === heroIndex ? "active" : ""} onClick={() => setHeroIndex(index)} aria-label={rtl ? `الصورة ${index + 1}` : `Slide ${index + 1}`} aria-current={index === heroIndex ? "true" : undefined} />
+            ))}
+          </div>
         </section>
         <section className="benefits-strip">
           <div><BadgeCheck size={38} /><span><b>{rtl ? "جودة مضمونة" : "Quality assured"}</b><small>{rtl ? "أفضل المنتجات" : "Selected products"}</small></span></div>
