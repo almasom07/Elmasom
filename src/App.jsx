@@ -328,6 +328,8 @@ function App() {
   const [trackingError, setTrackingError] = useState("");
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [adminActivity, setAdminActivity] = useState([]);
+  const [accountDeletionEvents, setAccountDeletionEvents] = useState([]);
+  const [accountDeletionEventsError, setAccountDeletionEventsError] = useState("");
   const [supportOpen, setSupportOpen] = useState(false);
   const [supportInfo, setSupportInfo] = useState("");
   const [supportName, setSupportName] = useState("");
@@ -637,6 +639,7 @@ function App() {
         if (allowed === true) {
           setAdminUser(session.user);
           setAdminAllowed(true);
+          await loadAccountDeletionEvents();
           await loadAdminOrders(true);
         } else {
           setAdminUser(null);
@@ -1209,6 +1212,20 @@ function App() {
     else{setAdminReviewsError("");setAdminReviews(data||[]);}
   }
 
+  async function loadAccountDeletionEvents() {
+    if (!supabase || !adminAllowed) return;
+    const { data, error } = await supabase.from("account_deletion_events")
+      .select("id,event_ref,event_type,status,reason_code,details,created_at")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) {
+      setAccountDeletionEventsError(rtl ? "تعذر تحميل سجل طلبات حذف الحساب." : "Could not load account deletion history.");
+      return;
+    }
+    setAccountDeletionEventsError("");
+    setAccountDeletionEvents(data || []);
+  }
+
  async function loadAdminOrders(force = false) {
     if (!supabase || (!adminAllowed && !force)) return;
 
@@ -1481,6 +1498,7 @@ function App() {
       setAdminAllowed(true);
       setAdminPassword("");
       setAdminOpen(true);
+      await loadAccountDeletionEvents();
 
       const { data: orders, error: ordersError } = await supabase
         .from("orders").select("*").order("created_at", { ascending: false });
@@ -2818,7 +2836,7 @@ function App() {
                   <span>{adminUser?.email} {newReceiptCount > 0 && <b className="receipt-notification"> · {newReceiptCount} إيصال دفع جديد</b>}</span>
                   <div className="admin-toolbar-actions">
                     <button className="icon-btn" onClick={testStatusEmail} disabled={adminUpdating === "mail-test"}><Mail size={16} />{rtl ? "اختبار البريد" : "Test email"}</button>
-                    <button className="icon-btn" onClick={() => loadAdminOrders()} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
+                    <button className="icon-btn" onClick={() => { loadAdminOrders(); loadAccountDeletionEvents(); }} disabled={adminLoading}><RefreshCw size={16} />{adminText.refresh}</button>
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
                 </div>
@@ -2868,6 +2886,7 @@ function App() {
                   <div><small>{rtl ? "إجمالي الطلبات" : "Orders"}</small><strong>{adminOrders.length}</strong></div><div><small>{rtl ? "طلبات مدفوعة" : "Paid orders"}</small><strong>{paidOrders.length}</strong></div><div><small>{rtl ? "إيراد مدفوع (USD)" : "Paid revenue (USD)"}</small><strong>${paidRevenueUsd.toFixed(2)}</strong></div><div><small>{rtl ? "طلبات مفتوحة" : "Open orders"}</small><strong>{adminOrders.filter(o => ["pending","confirmed","processing","shipped"].includes(o.status)).length}</strong></div>
                 </section>
                 <section className="admin-audit-panel"><div className="admin-panel-heading"><h3>{rtl ? "تنبيهات المخزون المنخفض" : "Low stock alerts"}</h3><span>{lowStockProducts.length}</span></div>{!showProductsAdmin ? <p className="small-note">{rtl ? "افتح إدارة المنتجات لتحميل بيانات المخزون." : "Open product management to load stock levels."}</p> : (lowStockProducts.length ? lowStockProducts.map(p => <p className="stock-alert-row" key={p.id}><b>{p.name}</b><span>{rtl ? "المتبقي " : "Left "}{p.stock}</span></p>) : <p className="small-note">{rtl ? "لا توجد منتجات نشطة بمخزون منخفض (5 أو أقل)." : "No active products have low stock (5 or fewer)."}</p>)}</section>
+                <section className="admin-audit-panel account-deletion-audit-panel"><div className="admin-panel-heading"><h3>{rtl ? "إشعارات حذف حسابات العملاء" : "Customer account deletion alerts"}</h3><span>{accountDeletionEvents.length}</span></div>{accountDeletionEventsError && <p className="notice error-notice">{accountDeletionEventsError}</p>}{accountDeletionEvents.length ? accountDeletionEvents.map(event => <p className="audit-row" key={event.id}><b>{event.event_type === "account_deleted" ? (rtl ? "تم حذف حساب عميل بنجاح" : "Customer account deleted") : event.event_type === "account_deletion_rejected" ? (rtl ? "تم رفض طلب حذف حساب" : "Account deletion request rejected") : (rtl ? "فشل حذف حساب عميل" : "Customer account deletion failed")} · {event.status === "success" ? (rtl ? "ناجح" : "Success") : event.status === "rejected" ? (rtl ? "مرفوض" : "Rejected") : (rtl ? "فشل" : "Failed")}</b><span>{new Date(event.created_at).toLocaleString(rtl ? "ar" : "en")}</span><small>{rtl ? "المرجع: " : "Reference: "}{event.event_ref}</small><small>{rtl ? "السبب: " : "Reason: "}{event.reason_code || (rtl ? "لا يوجد" : "None")} · {rtl ? "البريد: " : "Email: "}{event.details?.email_notification || "pending"}</small></p>) : <p className="small-note">{rtl ? "لا توجد عمليات حذف مسجلة." : "No account deletion events recorded."}</p>}<button className="icon-btn" type="button" onClick={loadAccountDeletionEvents}><RefreshCw size={15}/>{rtl ? "تحديث سجل الحذف" : "Refresh deletion log"}</button></section>
                 <section className="admin-audit-panel"><div className="admin-panel-heading"><h3>{rtl ? "سجل نشاط الإدارة" : "Admin activity log"}</h3><span>{adminActivity.length}</span></div>{adminActivity.length ? adminActivity.map(x => <p className="audit-row" key={x.id}><b>{x.entity_type} · {x.action}</b><span>{new Date(x.created_at).toLocaleString()}</span><small>{JSON.stringify(x.changes)}</small></p>) : <p className="small-note">{rtl ? "لا توجد تغييرات مسجلة بعد." : "No activity recorded yet."}</p>}</section>
                 <div className="admin-products-toolbar">
                   <button className="gold-btn" type="button" onClick={() => { setShowProductsAdmin(v => !v); if (!showProductsAdmin) loadAdminProducts(); }}>
