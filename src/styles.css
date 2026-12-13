@@ -2013,3 +2013,15 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .support-tools label.icon-btn{cursor:pointer}
 .support-tools input[type=file]{display:none}
 .support-message img{display:block;max-width:min(100%,320px);max-height:300px;object-fit:contain;border-radius:10px}
+
+
+/* Support inbox conversation actions */
+.support-conversation-row{display:flex;align-items:stretch;gap:6px;padding:5px;border:1px solid transparent;border-radius:12px}
+.support-conversation-row.active{border-color:rgba(183,138,43,.38);background:rgba(183,138,43,.06)}
+.support-conversation-row .support-conversation-item{flex:1;min-width:0;border:0;background:transparent;text-align:inherit}
+.support-conversation-row .support-conversation-item.active{background:transparent}
+.support-delete-btn{flex:0 0 auto;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:0 9px;border:1px solid #ead4d1;border-radius:9px;background:#fff8f7;color:#a33c32;font-size:11px;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease,opacity .18s ease}
+.support-delete-btn:hover:not(:disabled){background:#ffebe8;border-color:#d99a93}
+.support-delete-btn:disabled{opacity:.55;cursor:wait}
+.support-delete-btn:focus-visible{outline:3px solid rgba(183,138,43,.45);outline-offset:2px}
+@media(max-width:760px){.support-conversation-row{gap:4px}.support-delete-btn{padding:0 7px;font-size:10px}}
