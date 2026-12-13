@@ -341,6 +341,7 @@ function App() {
   const [productSaving, setProductSaving] = useState(false);
   const [editingProductId, setEditingProductId] = useState(null);
   const [productImageFiles, setProductImageFiles] = useState([]);
+  const [productColorImageFiles, setProductColorImageFiles] = useState({});
   const emptyProductForm = { name: "", description: "", name_en: "", description_en: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true };
   const [productForm, setProductForm] = useState(emptyProductForm);
 
@@ -470,6 +471,13 @@ function App() {
     return "$" + amount.toFixed(2);
   }
 
+  function getProductImages(product, color) {
+    const colorImages = product?.color_images && typeof product.color_images === "object" ? product.color_images : {};
+    const selected = color ? colorImages[color] : null;
+    if (Array.isArray(selected) && selected.length) return selected;
+    return Array.isArray(product?.image_urls) ? product.image_urls : [];
+  }
+
   useEffect(() => {
     let alive = true;
 
@@ -483,7 +491,7 @@ function App() {
       try {
         const [p, r, c] = await Promise.all([
           supabase.from("products")
-            .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id")
+            .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,color_images,sizes,colors,category_id")
             .eq("is_active", true)
             .order("created_at", { ascending: false }),
           supabase.from("exchange_rates")
@@ -1060,7 +1068,7 @@ function App() {
     setProductSaving(true);
     try {
       const { data, error } = await supabase.from("products")
-        .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id,is_active,created_at")
+        .select("id,name,description,name_en,description_en,price_usd,stock,image_urls,color_images,sizes,colors,category_id,is_active,created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       setAdminProducts(data || []);
@@ -1074,12 +1082,14 @@ function App() {
   function resetProductForm() {
     setEditingProductId(null);
     setProductImageFiles([]);
+    setProductColorImageFiles({});
     setProductForm(emptyProductForm);
   }
 
   function editProduct(product) {
     setEditingProductId(product.id);
     setProductImageFiles([]);
+    setProductColorImageFiles({});
     setProductForm({
       name: product.name || "",
       description: product.description || "",
@@ -1119,6 +1129,23 @@ function App() {
         uploadedUrls.push(publicData.publicUrl);
       }
       const existing = adminProducts.find(item => item.id === editingProductId);
+      const colorImages = { ...(existing?.color_images || {}) };
+      for (const [color, files] of Object.entries(productColorImageFiles)) {
+        if (!files?.length) continue;
+        if (files.length !== 5) throw new Error(rtl ? `يجب اختيار 5 صور بالضبط للون ${color}.` : `Select exactly 5 images for ${color}.`);
+        const urls = [];
+        for (const file of files) {
+          if (!file.type.startsWith("image/")) throw new Error(rtl ? "اختر ملفات صور فقط." : "Please select image files only.");
+          if (file.size > 8 * 1024 * 1024) throw new Error(rtl ? "حجم الصورة يجب ألا يتجاوز 8 ميجابايت." : "Each image must be 8 MB or smaller.");
+          const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
+          const path = `${crypto.randomUUID()}.${ext}`;
+          const { error: uploadError } = await supabase.storage.from("products").upload(path, file, { upsert: false, contentType: file.type });
+          if (uploadError) throw uploadError;
+          const { data: publicData } = supabase.storage.from("products").getPublicUrl(path);
+          urls.push(publicData.publicUrl);
+        }
+        colorImages[color] = urls;
+      }
       const payload = {
         name: productForm.name.trim(),
         description: productForm.description.trim() || null,
@@ -1130,6 +1157,7 @@ function App() {
         sizes: productForm.sizes.split(",").map(x => x.trim()).filter(Boolean),
         colors: productForm.colors.split(",").map(x => x.trim()).filter(Boolean),
         image_urls: [...(existing?.image_urls || []), ...uploadedUrls],
+        color_images: colorImages,
         is_active: productForm.is_active,
         updated_at: new Date().toISOString()
       };
@@ -1748,7 +1776,7 @@ function App() {
                   return (
                     <article className="product" key={product.id}>
                       <div className="product-photo">
-                        <img src={(product.image_urls && product.image_urls[0]) || showcase} alt={getProductName(product)} loading="lazy" />
+                        <img src={getProductImages(product, options.color || colors[0])[0] || showcase} alt={getProductName(product)} loading="lazy" />
                         <button className="favorite-btn" type="button" aria-label="Favorite"><Heart size={19}/></button>
                         {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
                       </div>
@@ -1830,15 +1858,15 @@ function App() {
           <section className="quick-view-panel" role="dialog" aria-modal="true" aria-label={rtl ? "تفاصيل المنتج" : "Product details"}>
             <button type="button" className="quick-view-close icon-btn" onClick={() => setQuickViewProduct(null)} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
             <div className="quick-view-gallery">
-              <img className="quick-view-main-image" src={(quickViewProduct.image_urls || [])[quickViewImage] || showcase} alt={getProductName(quickViewProduct)}/>
-              {(quickViewProduct.image_urls || []).length > 1 && <div className="quick-view-thumbs">{quickViewProduct.image_urls.map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`}/></button>)}</div>}
+              <img className="quick-view-main-image" src={getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[quickViewImage] || showcase} alt={getProductName(quickViewProduct)}/>
+              {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length > 1 && <div className="quick-view-thumbs">{getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`}/></button>)}</div>}
             </div>
             <div className="quick-view-content">
               <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{getProductName(quickViewProduct)}</h2>
               <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
               <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className="quick-view-stock">{Number(quickViewProduct.stock)>0 ? (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
-              {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
+              {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>{setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}));setQuickViewImage(0);}}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
               {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
               <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{const chosen=selectedOptions[quickViewProduct.id]||{};if((quickViewProduct.colors||[]).length&&!chosen.color){alert(rtl?"يرجى اختيار اللون أولاً":"Please select a color first");return;}if((quickViewProduct.sizes||[]).length&&!chosen.size){alert(rtl?"يرجى اختيار المقاس أولاً":"Please select a size first");return;}add(quickViewProduct);setQuickViewProduct(null);}}>{t.add}<ShoppingBag size={17}/></button>
             </div>
@@ -2098,6 +2126,12 @@ function App() {
                       <label>{rtl ? "الألوان (افصل بينها بفاصلة)" : "Colors (comma separated)"}
                         <input placeholder="Black, White, Beige" value={productForm.colors} onChange={e => setProductForm(v => ({ ...v, colors: e.target.value }))} />
                       </label>
+                      {productForm.colors.split(",").map(color => color.trim()).filter(Boolean).map(color => (
+                        <label key={color}>{rtl ? `صور اللون ${getColorLabel(color)} (اختر 5 صور)` : `${getColorLabel(color)} images (select 5)`}
+                          <input type="file" accept="image/*" multiple onChange={e => setProductColorImageFiles(old => ({ ...old, [color]: Array.from(e.target.files || []).slice(0, 5) }))} />
+                          <small className="small-note">{(productColorImageFiles[color] || []).length ? `${productColorImageFiles[color].length}/5 ${rtl ? "صور محددة" : "images selected"}` : (rtl ? "ارفع 5 صور مختلفة لهذا اللون حتى تتغير صور المعرض عند اختياره." : "Upload five views for this color; the gallery changes when it is selected.")}</small>
+                        </label>
+                      ))}
                       <label>{rtl ? "صور المنتج (حتى 8 ميجابايت للصورة)" : "Product images (up to 8 MB each)"}
                         <input type="file" accept="image/*" multiple onChange={e => setProductImageFiles(Array.from(e.target.files || []))} />
                       </label>
