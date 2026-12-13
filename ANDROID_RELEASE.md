@@ -69,3 +69,12 @@ The Native App Build workflow is now also present on the default branch so GitHu
 2. Select **Run workflow**.
 3. Choose branch `feature/native-app-foundation`.
 4. Wait for the run to finish successfully, then download artifact `elmasom-android-debug`.
+
+
+## Account deletion implementation — 13 December 2026
+- Added Supabase migration `secure_customer_account_deletion` and a locked-down `process_customer_account_deletion(uuid)` database function. Only the Supabase `service_role` can execute it; `anon` and `authenticated` cannot.
+- Deployed Supabase Edge Function `delete-customer-account` (JWT verification enabled). It verifies the signed-in user, blocks store-admin accounts, refuses deletion while any linked order is not delivered or cancelled, anonymizes personal customer/order fields, removes favorites, then deletes the Auth account.
+- In-app account deletion now invokes the authenticated Edge Function after a confirmation prompt. This change is on `feature/native-app-foundation`; a new Android build and device test are still required.
+- The public bilingual deletion page now explains the in-app path, the active-order restriction, and the transaction records that may remain. The page source is committed on both `main` and `feature/native-app-foundation`; it is not confirmed live until a successful Vercel deployment and browser test.
+- No real customer account was deleted and no existing order/customer records were changed during implementation. The live database currently contains pending orders; deletion testing must use a dedicated test account with no customer orders.
+- Remaining verification: test with a dedicated test account; test active-order rejection and completed/cancelled-order anonymization; verify final UI build; confirm uploaded receipt retention and provider-side logs/retention; deploy and browser-test the public deletion URL.
