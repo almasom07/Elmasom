@@ -1187,7 +1187,7 @@ function App() {
     setAccountError("");
     setAccountNotice("");
     const email = accountEmail.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || accountPassword.length < 8) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || accountPassword.length < 8) {
       setAccountError(rtl ? "أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل." : "Enter a valid email and a password with at least 8 characters.");
       return;
     }
