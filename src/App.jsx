@@ -1809,7 +1809,7 @@ function App() {
                   return (
                     <article className="product" key={product.id}>
                       <div className="product-photo">
-                        <img src={getProductImages(product, options.color || colors[0])[0] || showcase} alt={getProductName(product)} loading="lazy" />
+                        <img src={getProductImages(product, options.color || colors[0])[0] || showcase} alt={getProductName(product)} loading="lazy" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }} />
                         <button className="favorite-btn" type="button" aria-label="Favorite"><Heart size={19}/></button>
                         {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
                       </div>
@@ -1891,8 +1891,15 @@ function App() {
           <section className="quick-view-panel" role="dialog" aria-modal="true" aria-label={rtl ? "تفاصيل المنتج" : "Product details"}>
             <button type="button" className="quick-view-close icon-btn" onClick={() => setQuickViewProduct(null)} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
             <div className="quick-view-gallery">
-              <img className="quick-view-main-image" src={getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[quickViewImage] || showcase} alt={getProductName(quickViewProduct)}/>
-              {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length > 1 && <div className="quick-view-thumbs">{getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`}/></button>)}</div>}
+              <img className="quick-view-main-image" src={getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[quickViewImage] || getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[0] || showcase} alt={getProductName(quickViewProduct)} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }}/>
+              {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length > 1 && <>
+                <div className="quick-view-gallery-controls">
+                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+4)%5)} aria-label={rtl ? "الصورة السابقة" : "Previous image"}>‹</button>
+                  <span>{quickViewImage+1} / 5</span>
+                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+1)%5)} aria-label={rtl ? "الصورة التالية" : "Next image"}>›</button>
+                </div>
+                <div className="quick-view-thumbs">{getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).slice(0,5).map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=showcase;}}/></button>)}</div>
+              </>}
             </div>
             <div className="quick-view-content">
               <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{getProductName(quickViewProduct)}</h2>
@@ -2180,7 +2187,7 @@ function App() {
                     <h3>{rtl ? "المنتجات الحالية" : "Current products"} ({adminProducts.length})</h3>
                     {adminProducts.map(product => (
                       <div className="admin-product-row" key={product.id}>
-                        <img src={product.image_urls?.[0] || showcase} alt={getProductName(product)} />
+                        <img src={product.image_urls?.[0] || showcase} alt={getProductName(product)} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }} />
                         <div className="admin-product-details">
                           <b>{getProductName(product)}</b>
                           <span>${Number(product.price_usd).toFixed(2)} · {rtl ? "الكمية" : "Stock"}: {product.stock}</span>
