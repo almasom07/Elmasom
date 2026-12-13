@@ -2385,11 +2385,21 @@ function App() {
                 <h3>{t.success}</h3>
                 <div className="order-reference-save"><span>{rtl ? "احفظ رقمك المرجعي لمتابعة الطلب" : "Save your reference to track this order"}</span><strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong><button type="button" className="icon-btn" onClick={() => { const ref = formatOrderReference(orderResult.order_number); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(ref).then(() => setReceiptMessage(rtl ? "تم نسخ الرقم المرجعي." : "Reference copied.")); }}>{rtl ? "نسخ الرقم المرجعي" : "Copy reference"}</button><button type="button" className="icon-btn" onClick={() => { setTrackingNumber(formatOrderReference(orderResult.order_number)); setTrackingPhone(orderResult.customer_phone || ""); setCheckoutOpen(false); setBagOpen(false); setTimeout(() => document.getElementById("track-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }}>{rtl ? "تتبع حالة الطلب الآن" : "Track this order now"}</button></div>
                 <p className="small-note">{rtl ? "احتفظ بهذا الرقم، واستخدمه مع رقم الهاتف الذي أدخلته عند الشراء لتتبع حالة طلبك." : "Keep this reference. Use it with the phone number entered at checkout to track your order."}</p>
-                {!accountUser && postOrderChoice && (
+                {(!accountUser || adminAllowed) && postOrderChoice && (
                   <section className="post-order-account-choice">
                     <h3>{rtl ? "كيف تود المتابعة؟" : "How would you like to continue?"}</h3>
                     <p>{rtl ? "يمكنك إنشاء حساب اختياري لحفظ طلباتك القادمة ومتابعتها بسهولة، أو مواصلة التسوق كزائر. طلبك الحالي محفوظ ويمكنك تتبعه بالرقم المرجعي أعلاه." : "Create an optional account to keep track of future orders, or continue as a guest. Your current order is saved and can be tracked using the reference above."}</p>
-                    <button type="button" className="gold-btn full" onClick={() => {
+                    <button type="button" className="gold-btn full" onClick={async () => {
+                      if (adminAllowed) {
+                        const { error: signOutError } = await supabase.auth.signOut();
+                        if (signOutError) {
+                          setCheckoutError(signOutError.message || (rtl ? "تعذر إنهاء جلسة الإدارة." : "Could not end the admin session."));
+                          return;
+                        }
+                        setAccountUser(null);
+                        setAdminUser(null);
+                        setAdminAllowed(false);
+                      }
                       setAccountMode("signup");
                       setAccountName(orderResult.customer_name || "");
                       setAccountEmail(orderResult.customer_email || "");
