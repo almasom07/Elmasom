@@ -26,6 +26,7 @@
 - حساب عميل اختياري لمتابعة الطلبات والمفضلة.
 - إمكانية التسوق كزائر دون إنشاء حساب.
 - التواصل مع الدعم الفني وإرسال الرسائل.
+- شاشة ترحيب أنيقة عند فتح التطبيق.
 - واجهة عربية وإنجليزية.
 
 المعصوم — تسوقك أصبح أسهل.
@@ -52,6 +53,7 @@ Features:
 - Optional customer accounts, order history and synced favorites.
 - Guest checkout without creating an account.
 - Contact customer support.
+- Premium welcome screen on app launch.
 - Arabic and English interface.
 
 Support: almasomkine@gmail.com
