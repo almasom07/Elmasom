@@ -600,18 +600,30 @@ function App() {
     if (!supportConversation || !supportToken || !supabase) return undefined;
     let active = true;
     const load = async () => {
-      const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: supportConversation, p_client_token: supportToken });
+      const { data, error } = await supabase.rpc("support_get_messages", {
+        p_conversation_id: supportConversation, p_client_token: supportToken
+      });
       if (!active) return;
-      if (error) setSupportLoadError(error.message || "تعذر تحميل المحادثة");
-      else {
+      if (error) {
+        const stale = /غير مصرح|تعذر التحقق|المحادثة غير موجودة|conversation.*(not found|does not exist)|invalid.*conversation/i.test(error.message || "");
+        if (stale) {
+          setSupportConversation(null);
+          setSupportToken("");
+          setSupportMessages([]);
+          setSupportLoadError(rtl ? "انتهت المحادثة السابقة. أرسل رسالة جديدة لبدء محادثة آمنة." : "Your previous chat is no longer available. Send a message to start a new secure chat.");
+          try { window.localStorage.removeItem("elmasom-support-session"); } catch {}
+        } else {
+          setSupportLoadError(error.message || (rtl ? "تعذر تحميل المحادثة" : "Unable to load conversation"));
+        }
+      } else {
         setSupportLoadError("");
         setSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
       }
     };
     load();
-    const timer = window.setInterval(load, 3000);
+    const timer = window.setInterval(load, 5000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [supportConversation, supportToken]);
+  }, [supportConversation, supportToken, rtl]);
 
   useEffect(() => {
     if (!supabase || !adminAllowed) return undefined;
@@ -1503,42 +1515,22 @@ function App() {
     if ((!supportDraft.trim() && !supportFile) || !supabase) return;
     setSupportSending(true);
     try {
-      let conversationId = supportConversation;
-      let token = supportToken;
+      const { data: session, error: resolveError } = await supabase.rpc("support_resolve_conversation", {
+        p_conversation_id: supportConversation || null,
+        p_client_token: supportToken || null,
+        p_name: supportName.trim() || "زائر",
+        p_phone: supportPhone.trim() || null
+      });
+      if (resolveError) throw resolveError;
+      const conversationId = session?.conversation_id;
+      const token = session?.client_token;
+      if (!conversationId || !token) throw new Error(rtl ? "تعذر بدء المحادثة. حدّث الصفحة وحاول مرة أخرى." : "Could not start the chat. Refresh and try again.");
 
-      // A conversation may have been deleted from the admin inbox while its
-      // ID/token remain in this browser. Validate the saved session first.
-      if (conversationId && token) {
-        const check = await supabase.rpc("support_get_messages", {
-          p_conversation_id: conversationId, p_client_token: token
-        });
-        if (check.error) {
-          const staleSession = /غير مصرح|تعذر التحقق|المحادثة غير موجودة|not found|does not exist|invalid.*conversation/i.test(check.error.message || "");
-          if (!staleSession) throw check.error;
-          conversationId = null;
-          token = null;
-          setSupportConversation(null);
-          setSupportToken("");
-          setSupportMessages([]);
-          setSupportLoadError("");
-          try { window.localStorage.removeItem("elmasom-support-session"); } catch {}
-        }
-      }
+      setSupportConversation(conversationId);
+      setSupportToken(token);
+      try { window.localStorage.setItem("elmasom-support-session", JSON.stringify(session)); } catch {}
 
-      if (!conversationId || !token) {
-        const { data, error } = await supabase.rpc("support_create_conversation", {
-          p_name: supportName.trim() || "زائر",
-          p_phone: supportPhone.trim() || null,
-          p_message: supportFile ? "أرسل مرفقاً" : supportDraft.trim()
-        });
-        if (error) throw error;
-        conversationId = data.conversation_id;
-        token = data.client_token;
-        setSupportConversation(conversationId);
-        setSupportToken(token);
-        window.localStorage.setItem("elmasom-support-session", JSON.stringify(data));
-        if (supportFile) await uploadSupportMedia(conversationId, token, supportFile, supportDraft.trim());
-      } else if (supportFile) {
+      if (supportFile) {
         await uploadSupportMedia(conversationId, token, supportFile, supportDraft.trim());
       } else {
         const { error } = await supabase.rpc("support_send_message", {
@@ -1553,9 +1545,11 @@ function App() {
         p_conversation_id: conversationId, p_client_token: token
       });
       if (error) throw error;
+      setSupportLoadError("");
       setSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
     } catch (err) {
-      alert(err.message || "تعذر إرسال الرسالة");
+      console.error("Customer support send failed:", err);
+      alert(err.message || (rtl ? "تعذر إرسال الرسالة" : "Unable to send message"));
     } finally {
       setSupportSending(false);
     }
