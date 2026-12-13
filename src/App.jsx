@@ -286,6 +286,15 @@ function App() {
   const [adminReviewsError, setAdminReviewsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem("elmasom-favorites") || "[]").filter(id => typeof id === "string"); }
+    catch { return []; }
+  });
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [recentProductIds, setRecentProductIds] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem("elmasom-recent-products") || "[]").filter(id => typeof id === "string").slice(0, 8); }
+    catch { return []; }
+  });
   const [cart, setCart] = useState([]);
   const [selectedOptions, setSelectedOptions] = useState({});
   const [bagOpen, setBagOpen] = useState(false);
@@ -740,14 +749,37 @@ function App() {
     return () => { supabase.removeChannel(channel); };
   }, [adminAllowed]);
 
+  useEffect(() => {
+    try { window.localStorage.setItem("elmasom-favorites", JSON.stringify(favoriteIds)); } catch {}
+  }, [favoriteIds]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("elmasom-recent-products", JSON.stringify(recentProductIds)); } catch {}
+  }, [recentProductIds]);
+
+  function toggleFavorite(productId) {
+    setFavoriteIds(current => current.includes(productId)
+      ? current.filter(id => id !== productId)
+      : [...current, productId]);
+  }
+
+  function markProductViewed(productId) {
+    setRecentProductIds(current => [productId, ...current.filter(id => id !== productId)].slice(0, 8));
+  }
+
+  const recentProducts = recentProductIds
+    .map(id => products.find(product => product.id === id))
+    .filter(Boolean);
+
   const filtered = useMemo(() => {
     const searchText = query.trim().toLocaleLowerCase(lang === "ar" ? "ar" : "en");
     return products.filter(product => {
       const matchesSearch = `${getProductName(product)} ${getProductDescription(product)} ${product.name || ""} ${product.name_en || ""}`.toLocaleLowerCase(lang === "ar" ? "ar" : "en").includes(searchText);
       const matchesCategory = selectedCategory === "all" || product.category_id === selectedCategory;
-      return matchesSearch && matchesCategory;
+      const matchesFavorite = !showFavorites || favoriteIds.includes(product.id);
+      return matchesSearch && matchesCategory && matchesFavorite;
     });
-  }, [products, query, selectedCategory, lang]);
+  }, [products, query, selectedCategory, lang, showFavorites, favoriteIds]);
 
   const totalUsd = cart.reduce((sum, item) => sum + Number(item.price_usd) * item.qty, 0);
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -1857,6 +1889,13 @@ function App() {
               <div><h2>{rtl ? "منتجات مميزة" : "Featured products"} <span className="gold-star">★</span></h2></div>
               <label className="search products-search"><input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} /><Search size={17}/></label>
             </div>
+            <div className="catalog-tools">
+              <button type="button" className={showFavorites ? "favorite-filter active" : "favorite-filter"} onClick={() => setShowFavorites(value => !value)} aria-pressed={showFavorites}>
+                <Heart size={16} fill={showFavorites ? "currentColor" : "none"}/>
+                {rtl ? (showFavorites ? "عرض كل المنتجات" : "المفضلة") : (showFavorites ? "All products" : "Favorites")}
+                <span>{favoriteIds.length}</span>
+              </button>
+            </div>
             {loading ? (
               <div className="notice"><span className="loader" />{t.loading}</div>
             ) : !supabase ? (
@@ -1875,7 +1914,7 @@ function App() {
                     <article className="product" key={product.id}>
                       <div className="product-photo">
                         <img src={getProductImages(product, options.color || colors[0])[0] || showcase} alt={getProductName(product)} loading="lazy" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }} />
-                        <button className="favorite-btn" type="button" aria-label="Favorite"><Heart size={19}/></button>
+                        <button className={favoriteIds.includes(product.id) ? "favorite-btn active" : "favorite-btn"} type="button" onClick={() => toggleFavorite(product.id)} aria-label={favoriteIds.includes(product.id) ? (rtl ? "إزالة من المفضلة" : "Remove from favorites") : (rtl ? "إضافة للمفضلة" : "Add to favorites")} aria-pressed={favoriteIds.includes(product.id)}><Heart size={19} fill={favoriteIds.includes(product.id) ? "currentColor" : "none"}/></button>
                         {Number(product.stock) <= 0 && <span className="sold-out">{rtl ? "نفد المخزون" : "Sold out"}</span>}
                       </div>
                       <div className="product-info">
@@ -1889,12 +1928,20 @@ function App() {
                           {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
                         </div>
                       )}
-                      <button className="quick-view-btn" type="button" onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
+                      <button className="quick-view-btn" type="button" onClick={() => { markProductViewed(product.id); setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
                       <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button>
                     </article>
                   );
                 })}
               </div>
+            )}
+            {recentProducts.length > 0 && !showFavorites && (
+              <section className="recently-viewed" aria-label={rtl ? "شوهدت مؤخراً" : "Recently viewed"}>
+                <div className="recently-viewed-heading"><h3>{rtl ? "شاهدتها مؤخراً" : "Recently viewed"}</h3><span>{rtl ? "منتجات تصفحتها" : "Pick up where you left off"}</span></div>
+                <div className="recently-viewed-list">
+                  {recentProducts.map(product => <button type="button" key={product.id} onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}><img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt="" loading="lazy"/><span>{getProductName(product)}</span><strong>{money(product.price_usd)}</strong></button>)}
+                </div>
+              </section>
             )}
           </div>
 
@@ -1914,7 +1961,21 @@ function App() {
             <button className="gold-btn" type="submit" disabled={trackingLoading}>{trackingLoading ? "..." : (rtl ? "تتبع الطلب" : "Track order")}</button>
           </form>
           {trackingError && <p className="notice error-notice">{trackingError}</p>}
-          {trackingResult && <div className="tracking-result"><strong dir="ltr">{formatOrderReference(trackingResult.order_number)}</strong><span>{rtl ? (statusLabels[trackingResult.status] || trackingResult.status) : (statusLabelsEn[trackingResult.status] || trackingResult.status)}</span><small>{rtl ? "تاريخ الطلب" : "Order date"}: {new Date(trackingResult.created_at).toLocaleString()}</small>{trackingResult.delivery_city && <small>{rtl ? "مدينة التوصيل" : "Delivery city"}: {trackingResult.delivery_city}</small>}<small>{rtl ? "رسوم التوصيل" : "Delivery fee"}: {trackingResult.delivery_fee_usd == null ? (rtl ? "لم تحدد بعد" : "Not set yet") : "$" + Number(trackingResult.delivery_fee_usd).toFixed(2)}</small><small>{rtl ? "الإجمالي" : "Total"}: {trackingResult.total_usd == null ? (rtl ? "سيتم تأكيده" : "To be confirmed") : "$" + Number(trackingResult.total_usd).toFixed(2)}</small></div>}
+          {trackingResult && <div className="tracking-result">
+            <strong dir="ltr">{formatOrderReference(trackingResult.order_number)}</strong>
+            <span>{rtl ? (statusLabels[trackingResult.status] || trackingResult.status) : (statusLabelsEn[trackingResult.status] || trackingResult.status)}</span>
+            {trackingResult.status === "cancelled" ? <p className="tracking-cancelled">{rtl ? "تم إلغاء هذا الطلب. يرجى التواصل مع الدعم إذا كنت بحاجة إلى مساعدة." : "This order was cancelled. Contact support if you need help."}</p> : <div className="tracking-timeline">
+              {["pending","confirmed","processing","shipped","delivered"].map((status,index) => {
+                const currentIndex = ["pending","confirmed","processing","shipped","delivered"].indexOf(trackingResult.status);
+                const done = currentIndex >= index;
+                return <div className={done ? "tracking-step complete" : "tracking-step"} key={status}><span className="tracking-step-dot">{done ? "✓" : index + 1}</span><div><strong>{rtl ? statusLabels[status] : statusLabelsEn[status]}</strong>{index === 0 && <small>{new Date(trackingResult.created_at).toLocaleString()}</small>}</div></div>;
+              })}
+            </div>}
+            <small>{rtl ? "تاريخ الطلب" : "Order date"}: {new Date(trackingResult.created_at).toLocaleString()}</small>
+            {trackingResult.delivery_city && <small>{rtl ? "مدينة التوصيل" : "Delivery city"}: {trackingResult.delivery_city}</small>}
+            <small>{rtl ? "رسوم التوصيل" : "Delivery fee"}: {trackingResult.delivery_fee_usd == null ? (rtl ? "لم تحدد بعد" : "Not set yet") : "$" + Number(trackingResult.delivery_fee_usd).toFixed(2)}</small>
+            <small>{rtl ? "الإجمالي" : "Total"}: {trackingResult.total_usd == null ? (rtl ? "سيتم تأكيده" : "To be confirmed") : "$" + Number(trackingResult.total_usd).toFixed(2)}</small>
+          </div>}
         </section>
         <section className="customer-reviews-section section" id="customer-reviews">
           <div className="customer-reviews-heading"><div className="eyebrow">ELMASOM · YOUR VOICE MATTERS</div><h2>{rtl?"شاركنا رأيك":"Share your feedback"}</h2><p>{rtl?"رأيك يهمنا ويساعدنا على تقديم تجربة تسوق أفضل.":"Your feedback matters and helps us make every shopping experience better."}</p>
