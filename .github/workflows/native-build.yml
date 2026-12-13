@@ -1,0 +1,69 @@
+name: Native App Build
+
+on:
+  push:
+    branches: [feature/native-app-foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-debug:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Declare Android microphone permissions for support voice messages
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q 'android.permission.RECORD_AUDIO' "$MANIFEST" || sed -i '/<application/i\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' "$MANIFEST"
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' "$MANIFEST" || sed -i '/<application/i\    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />' "$MANIFEST"
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
+
+      - name: Build debug APK (retry transient repository errors)
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle build failed; retrying after a short delay (attempt $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: elmasom-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
