@@ -386,7 +386,7 @@ function App() {
     const raw = String(value).trim();
     const normalized = raw.toLowerCase();
     return rtl
-      ? (colorTranslations[normalized] || reverseExtraColorTranslations[normalized] && raw || raw)
+      ? (colorTranslations[normalized] || extraColorTranslations[normalized] || raw)
       : (reverseColorTranslations[normalized] || reverseExtraColorTranslations[normalized] || raw);
   }
 
