@@ -47,10 +47,12 @@ Keep at least two encrypted backups of the keystore and passwords in separate se
 - Native Android debug build: passed.
 - Artifact: `elmasom-android-debug` from GitHub Actions run `49118605028`.
 - The welcome screen is shown on each fresh native app launch; pressing Start shopping enters the existing storefront. It does not appear on every internal navigation.
-- The owner must install this latest APK and confirm the welcome screen layout and language switch on a real device before we call the UI verified.
+- The owner must install the latest APK and confirm the welcome screen layout and language switch on a real device before we call the UI verified.
+- The account drawer now offers customers an in-app email request to delete their account. The public deletion-request page has been committed to `main` at `public/delete-account.html`, but it is not yet live: the Vercel deployment API returned its free daily deployment limit (100/day). Do not submit the external URL to Play Console until a successful public deployment and browser test.
 
 ## Owner confirmations still required
 - Confirm the business legal name and postal address for the privacy notice.
 - Approve real retention periods for orders, receipts, support messages and voice notes.
 - Confirm target age group and whether analytics, advertising or crash-reporting services are used.
 - Approve and test the account/data deletion process before Play submission.
+- Publish and test `https://elmasom.vercel.app/delete-account.html`; the Vercel daily free deployment quota currently blocks deployment.
