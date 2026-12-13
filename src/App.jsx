@@ -1366,7 +1366,8 @@ function App() {
         setSupportRecording(false);
       };
       recorder.onstop = () => {
-        const actualType = recorder.mimeType || supportChunksRef.current.find(chunk => chunk.type)?.type || selectedMime || "audio/webm";
+        const recordedType = recorder.mimeType || supportChunksRef.current.find(chunk => chunk.type)?.type || selectedMime || "audio/webm";
+        const actualType = recordedType.split(";")[0].trim().toLowerCase();
         const extension = actualType.includes("mp4") ? "mp4" : actualType.includes("ogg") ? "ogg" : actualType.includes("mpeg") ? "mp3" : actualType.includes("wav") ? "wav" : "webm";
         const blob = new Blob(supportChunksRef.current, { type: actualType });
         if (blob.size) setSupportFile(new File([blob], `voice-message.${extension}`, { type: actualType }));
