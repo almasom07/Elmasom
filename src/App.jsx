@@ -310,6 +310,8 @@ function App() {
   const [supportSending, setSupportSending] = useState(false);
   const [adminSupportList, setAdminSupportList] = useState([]);
   const [adminSupportSelected, setAdminSupportSelected] = useState(null);
+  const [adminSupportError, setAdminSupportError] = useState("");
+  const [supportLoadError, setSupportLoadError] = useState("");
   const [adminSupportMessages, setAdminSupportMessages] = useState([]);
   const [adminSupportDraft, setAdminSupportDraft] = useState("");
   const [adminSupportSending, setAdminSupportSending] = useState(false);
@@ -550,7 +552,12 @@ function App() {
     let active = true;
     const load = async () => {
       const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: supportConversation, p_client_token: supportToken });
-      if (!error && active) setSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
+      if (!active) return;
+      if (error) setSupportLoadError(error.message || "تعذر تحميل المحادثة");
+      else {
+        setSupportLoadError("");
+        setSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
+      }
     };
     load();
     const timer = window.setInterval(load, 3000);
@@ -562,7 +569,15 @@ function App() {
     let active = true;
     const load = async () => {
       const { data, error } = await supabase.rpc("support_admin_list");
-      if (!error && active) setAdminSupportList(Array.isArray(data) ? data : []);
+      if (!active) return;
+      if (error) {
+        setAdminSupportError(error.message || "تعذر تحميل صندوق الدعم");
+        return;
+      }
+      const chats = Array.isArray(data) ? data : [];
+      setAdminSupportError("");
+      setAdminSupportList(chats);
+      setAdminSupportSelected(current => current || chats[0]?.id || null);
     };
     load();
     const timer = window.setInterval(load, 5000);
@@ -574,7 +589,13 @@ function App() {
     let active = true;
     const load = async () => {
       const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: adminSupportSelected, p_client_token: null });
-      if (!error && active) setAdminSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
+      if (!active) return;
+      if (error) {
+        setAdminSupportError(error.message || "تعذر تحميل رسائل المحادثة");
+        return;
+      }
+      setAdminSupportError("");
+      setAdminSupportMessages(await decorateSupportMessages(Array.isArray(data) ? data : []));
     };
     load();
     const timer = window.setInterval(load, 3000);
@@ -1292,8 +1313,14 @@ function App() {
   async function decorateSupportMessages(rows) {
     return Promise.all((rows || []).map(async message => {
       if (!message.attachment_path) return message;
-      const { data } = await supabase.storage.from("support-attachments").createSignedUrl(message.attachment_path, 3600);
-      return { ...message, attachment_url: data?.signedUrl || null };
+      try {
+        const { data, error } = await supabase.storage.from("support-attachments").createSignedUrl(message.attachment_path, 3600);
+        if (error) throw error;
+        return { ...message, attachment_url: data?.signedUrl || null, attachment_error: null };
+      } catch (error) {
+        console.error("Support attachment URL:", error);
+        return { ...message, attachment_url: null, attachment_error: error.message || "تعذر فتح المرفق" };
+      }
     }));
   }
 
@@ -1328,12 +1355,22 @@ function App() {
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("المتصفح لا يدعم التسجيل الصوتي.");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream);
+      const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const selectedMime = mimeCandidates.find(type => MediaRecorder.isTypeSupported?.(type));
+      const recorder = selectedMime ? new MediaRecorder(stream, { mimeType: selectedMime }) : new MediaRecorder(stream);
       supportChunksRef.current = [];
       recorder.ondataavailable = event => { if (event.data?.size) supportChunksRef.current.push(event.data); };
+      recorder.onerror = event => {
+        console.error("Support recorder:", event.error);
+        stream.getTracks().forEach(track => track.stop());
+        setSupportRecording(false);
+      };
       recorder.onstop = () => {
-        const blob = new Blob(supportChunksRef.current, { type: "audio/webm" });
-        setSupportFile(new File([blob], "voice-message.webm", { type: blob.type }));
+        const actualType = recorder.mimeType || supportChunksRef.current.find(chunk => chunk.type)?.type || selectedMime || "audio/webm";
+        const extension = actualType.includes("mp4") ? "mp4" : actualType.includes("ogg") ? "ogg" : actualType.includes("mpeg") ? "mp3" : actualType.includes("wav") ? "wav" : "webm";
+        const blob = new Blob(supportChunksRef.current, { type: actualType });
+        if (blob.size) setSupportFile(new File([blob], `voice-message.${extension}`, { type: actualType }));
+        else alert(rtl ? "التسجيل فارغ. حاول مرة أخرى." : "The recording is empty. Please try again.");
         stream.getTracks().forEach(track => track.stop());
         setSupportRecording(false);
       };
@@ -1759,7 +1796,7 @@ function App() {
             <div className="drawer-head"><h2><Headphones size={20}/> {rtl ? "الدردشة الفنية" : "Live support chat"}</h2><button className="icon-btn" onClick={() => setSupportOpen(false)}><X/></button></div>
             <p className="small-note">{rtl ? "اكتب رسالتك وسيرد عليك فريق المعصوم من لوحة الإدارة." : "Send a message and our team will reply from the admin dashboard."}</p>
             {!supportConversation && <div className="checkout-form"><label>{rtl ? "اسمك (اختياري)" : "Your name (optional)"}<input value={supportName} onChange={e => setSupportName(e.target.value)} maxLength={100}/></label><label>{rtl ? "رقم الهاتف (اختياري)" : "Phone (optional)"}<input value={supportPhone} onChange={e => setSupportPhone(e.target.value)} maxLength={40}/></label></div>}
-            <div className="support-messages">{supportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "customer" ? "mine" : "theirs"}`}><small>{m.sender === "customer" ? (rtl ? "أنت" : "You") : (rtl ? "فريق المعصوم" : "Elmasom team")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <audio controls preload="none" src={m.attachment_url} />)}<time>{new Date(m.created_at).toLocaleTimeString()}</time></div>)}{!supportMessages.length && <p className="small-note">{rtl ? "ابدأ المحادثة بإرسال رسالتك." : "Start by sending your message."}</p>}</div>
+            <div className="support-messages">{supportLoadError && <p className="support-attachment-error">{supportLoadError}</p>}{supportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "customer" ? "mine" : "theirs"}`}><small>{m.sender === "customer" ? (rtl ? "أنت" : "You") : (rtl ? "فريق المعصوم" : "Elmasom team")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <><audio controls preload="metadata" playsInline src={m.attachment_url} /><a className="support-audio-fallback" href={m.attachment_url} target="_blank" rel="noreferrer">{rtl ? "فتح / تنزيل التسجيل الصوتي" : "Open / download audio"}</a></>)}{m.attachment_error && <small className="support-attachment-error">{rtl ? "تعذر تحميل المرفق. حدّث المحادثة وحاول مجدداً." : "Attachment unavailable. Refresh and try again."}</small>}<time>{new Date(m.created_at).toLocaleTimeString()}</time></div>)}{!supportMessages.length && <p className="small-note">{rtl ? "ابدأ المحادثة بإرسال رسالتك." : "Start by sending your message."}</p>}</div>
             <form className="support-compose support-compose-rich" onSubmit={sendCustomerSupport}><textarea value={supportDraft} onChange={e => setSupportDraft(e.target.value)} placeholder={rtl ? "اكتب رسالتك هنا..." : "Type your message..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={16}/>{rtl ? "صورة/صوت" : "Attach"}<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording} disabled={supportSending}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={supportSending || (!supportDraft.trim() && !supportFile) || supportRecording}><Send size={16}/>{rtl ? "إرسال" : "Send"}</button></div></form>
           </aside>
         </div>
@@ -1800,7 +1837,7 @@ function App() {
                   </div>
                 </div>
 
-                <section className="admin-audit-panel support-admin-panel"><div className="admin-panel-heading"><h3><MessageCircle size={17}/> {rtl ? "الدردشة الفنية" : "Support inbox"}</h3><span>{adminSupportList.length} {rtl ? "محادثة" : "chats"}</span></div><div className="support-admin-layout"><div className="support-conversation-list">{adminSupportList.map(chat => <button type="button" key={chat.id} className={`support-conversation-item ${adminSupportSelected === chat.id ? "active" : ""}`} onClick={() => setAdminSupportSelected(chat.id)}><b>{chat.customer_name || "زائر"}</b><small>{chat.customer_phone || "—"} · {new Date(chat.updated_at).toLocaleString()}</small><span>{chat.last_message || ""}</span></button>)}{!adminSupportList.length && <p className="small-note">{rtl ? "لا توجد محادثات حتى الآن." : "No conversations yet."}</p>}</div><div className="support-admin-chat">{adminSupportSelected ? <><div className="support-messages">{adminSupportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "admin" ? "mine" : "theirs"}`}><small>{m.sender === "admin" ? (rtl ? "الإدارة" : "Admin") : (rtl ? "العميل" : "Customer")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <audio controls preload="none" src={m.attachment_url} />)}<time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div><form className="support-compose support-compose-rich" onSubmit={sendAdminSupport}><textarea value={adminSupportDraft} onChange={e => setAdminSupportDraft(e.target.value)} placeholder={rtl ? "اكتب ردك للعميل..." : "Reply to customer..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={15}/>إرفاق<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={adminSupportSending || (!adminSupportDraft.trim() && !supportFile) || supportRecording}><Send size={15}/>{rtl ? "رد" : "Reply"}</button></div></form></> : <p className="small-note">{rtl ? "اختر محادثة للرد على العميل." : "Select a conversation to reply."}</p>}</div></div></section>
+                <section className="admin-audit-panel support-admin-panel"><div className="admin-panel-heading"><h3><MessageCircle size={17}/> {rtl ? "الدردشة الفنية" : "Support inbox"}</h3><span>{adminSupportList.length} {rtl ? "محادثة" : "chats"}</span></div><div className="support-admin-layout"><div className="support-conversation-list">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportList.map(chat => <button type="button" key={chat.id} className={`support-conversation-item ${adminSupportSelected === chat.id ? "active" : ""}`} onClick={() => setAdminSupportSelected(chat.id)}><b>{chat.customer_name || "زائر"}</b><small>{chat.customer_phone || "—"} · {new Date(chat.updated_at).toLocaleString()}</small><span>{chat.last_message || ""}</span></button>)}{!adminSupportList.length && <p className="small-note">{rtl ? "لا توجد محادثات حتى الآن." : "No conversations yet."}</p>}</div><div className="support-admin-chat">{adminSupportSelected ? <><div className="support-messages">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "admin" ? "mine" : "theirs"}`}><small>{m.sender === "admin" ? (rtl ? "الإدارة" : "Admin") : (rtl ? "العميل" : "Customer")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <audio controls preload="none" src={m.attachment_url} />)}<time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div><form className="support-compose support-compose-rich" onSubmit={sendAdminSupport}><textarea value={adminSupportDraft} onChange={e => setAdminSupportDraft(e.target.value)} placeholder={rtl ? "اكتب ردك للعميل..." : "Reply to customer..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={15}/>إرفاق<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={adminSupportSending || (!adminSupportDraft.trim() && !supportFile) || supportRecording}><Send size={15}/>{rtl ? "رد" : "Reply"}</button></div></form></> : <p className="small-note">{rtl ? "اختر محادثة للرد على العميل." : "Select a conversation to reply."}</p>}</div></div></section>
                 <section className="admin-report-grid">
                   <div><small>{rtl ? "إجمالي الطلبات" : "Orders"}</small><strong>{adminOrders.length}</strong></div><div><small>{rtl ? "طلبات مدفوعة" : "Paid orders"}</small><strong>{paidOrders.length}</strong></div><div><small>{rtl ? "إيراد مدفوع (USD)" : "Paid revenue (USD)"}</small><strong>${paidRevenueUsd.toFixed(2)}</strong></div><div><small>{rtl ? "طلبات مفتوحة" : "Open orders"}</small><strong>{adminOrders.filter(o => ["pending","confirmed","processing","shipped"].includes(o.status)).length}</strong></div>
                 </section>
