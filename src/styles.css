@@ -2546,7 +2546,7 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .store-drawer-brand strong { color:#e4c77f; font:700 20px Georgia,serif; letter-spacing:.12em; }
 .store-drawer-brand small { color:#a99a7a; font-size:9px; letter-spacing:.16em; }
 .store-drawer-close { display:grid; place-items:center; width:40px; height:40px; border:1px solid rgba(201,164,91,.28); border-radius:50%; color:#e4c77f; background:rgba(201,164,91,.07); cursor:pointer; }
-.store-drawer-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; padding:19px 0 22px; }
+.store-drawer-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; padding:19px 0 22px; }
 .store-drawer-stats div { display:grid; justify-items:center; gap:5px; padding:13px 5px; border:1px solid rgba(201,164,91,.2); border-radius:14px; background:rgba(255,255,255,.025); }
 .store-drawer-stats svg { color:#c9a45b; }
 .store-drawer-stats strong { color:#f4e4bd; font-size:20px; font-variant-numeric:tabular-nums; }
