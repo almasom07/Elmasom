@@ -85,6 +85,12 @@ async function notifyStore(
         token,
         event_id: `account-deletion-${eventRow.event_ref}`,
         event,
+        // Keep fields at the top level to match the deployed Apps Script bridge.
+        reference: eventRow.event_ref,
+        status,
+        reason_code: reasonCode || "",
+        created_at: eventRow.created_at,
+        // Retain the nested object for forward/backward compatibility.
         deletion: {
           reference: eventRow.event_ref,
           status,
