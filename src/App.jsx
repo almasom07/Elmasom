@@ -2295,6 +2295,7 @@ function App() {
               <div><Layers size={17}/><strong>{categories.length}</strong><small>{rtl ? "الأقسام" : "Categories"}</small></div>
               <div><Package size={17}/><strong>{products.length}</strong><small>{rtl ? "المنتجات" : "Products"}</small></div>
               <div><Heart size={17}/><strong>{favoriteIds.length}</strong><small>{rtl ? "المفضلة" : "Saved"}</small></div>
+              <div><Settings size={17}/><strong>2</strong><small>{rtl ? "الإعدادات" : "Settings"}</small></div>
             </div>
             <div className="store-drawer-label">{rtl ? "التنقل السريع" : "QUICK LINKS"}</div>
             <nav className="store-drawer-links">
