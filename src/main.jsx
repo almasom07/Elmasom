@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import App from './App.jsx';
@@ -37,11 +38,46 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
 configureNativeShell();
 
+// Route external web links and window.open calls through Android's native browser tab.
+if (Capacitor.isNativePlatform()) {
+  const openExternalWebUrl = (value) => {
+    try {
+      const url = new URL(String(value), window.location.href);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+      Browser.open({ url: url.href, toolbarColor: '#10100f' }).catch((error) => {
+        console.warn('Could not open external link:', error);
+      });
+    } catch (error) {
+      console.warn('Ignored invalid external link:', error);
+    }
+  };
+
+  document.addEventListener('click', (event) => {
+    const anchor = event.target instanceof Element
+      ? event.target.closest('a[target="_blank"]')
+      : null;
+    if (!anchor || !anchor.href) return;
+    const url = new URL(anchor.href, window.location.href);
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      event.preventDefault();
+      event.stopPropagation();
+      openExternalWebUrl(url.href);
+    }
+  }, true);
+
+  window.open = (url) => {
+    openExternalWebUrl(url);
+    return null;
+  };
+}
+
 // Handle Android's system back button: close the topmost storefront panel first.
 // Exit the app only when there is no open panel and no in-app history to return to.
 if (Capacitor.isNativePlatform()) {
   CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-    const closeButton = document.querySelector('.overlay .drawer-head button.icon-btn');
+    const overlays = document.querySelectorAll('.overlay');
+    const topOverlay = overlays.length ? overlays[overlays.length - 1] : null;
+    const closeButton = topOverlay?.querySelector('.drawer-head button.icon-btn');
     if (closeButton) {
       closeButton.click();
       return;
