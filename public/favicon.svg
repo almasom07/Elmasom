@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#10100f"/>
-  <path d="M12 45h40v5H12z" fill="#c9a45c"/>
-  <path d="M15 41 11 22l13 9 8-18 8 18 13-9-4 19z" fill="#e2c17d" stroke="#c9a45c" stroke-width="1.5" stroke-linejoin="round"/>
-  <circle cx="11" cy="20" r="3" fill="#f7e3ad"/>
-  <circle cx="32" cy="11" r="3" fill="#f7e3ad"/>
-  <circle cx="53" cy="20" r="3" fill="#f7e3ad"/>
-  <path d="M20 35h24" stroke="#10100f" stroke-width="2" opacity=".55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#10100f"/>
+  <rect x="12" y="12" width="488" height="488" rx="102" fill="none" stroke="#8f713b" stroke-width="5" opacity=".75"/>
+  <path d="M174 197 154 126l67 43 35-79 35 79 67-43-20 71z" fill="#d9b66e" stroke="#f0d99e" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="154" cy="119" r="11" fill="#f6e6bd"/>
+  <circle cx="256" cy="82" r="11" fill="#f6e6bd"/>
+  <circle cx="358" cy="119" r="11" fill="#f6e6bd"/>
+  <path d="M181 210h150" stroke="#a98749" stroke-width="7" stroke-linecap="round"/>
+  <text x="256" y="365" text-anchor="middle" fill="#f0d99e" font-family="Georgia,serif" font-size="154" font-weight="500" letter-spacing="-8">E</text>
+  <path d="M184 397h144" stroke="#a98749" stroke-width="5" stroke-linecap="round" opacity=".9"/>
 </svg>
