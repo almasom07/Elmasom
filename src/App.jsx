@@ -2229,8 +2229,8 @@ function App() {
           <Globe size={16} /> {lang === "ar" ? "English" : "العربية"}
         </button>
         <div className="welcome-content">
-          <div className="welcome-mark" aria-hidden="true">
-            <span className="welcome-mark-ring"><ShoppingBag size={48} strokeWidth={1.25} /><b>E</b></span>
+          <div className="welcome-mark">
+            <img className="welcome-logo" src="/favicon.svg" alt="Elmasom" />
           </div>
           <p className="welcome-eyebrow">{lang === "ar" ? "أناقة • جودة • ثقة" : "STYLE • QUALITY • TRUST"}</p>
           <h1>{lang === "ar" ? "المعصوم" : "ELMASOM"}</h1>
