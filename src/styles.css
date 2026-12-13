@@ -2002,3 +2002,14 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
  .support-admin-chat .support-messages{max-height:46vh}
  .support-compose-rich .support-tools{justify-content:flex-start}
 }
+
+
+/* Automated support assistant */
+.support-message.bot{border:1px solid rgba(190,151,75,.38);background:linear-gradient(145deg,rgba(183,138,43,.13),rgba(183,138,43,.045));}
+.support-message.bot>small{color:#b78a2b;font-weight:800}
+.support-message audio{display:block;width:min(340px,100%);max-width:100%;margin-top:8px}
+.support-message .support-audio-fallback{display:inline-block;margin-top:5px;color:inherit;font-size:11px}
+.support-message .support-attachment-error{margin-top:7px}
+.support-tools label.icon-btn{cursor:pointer}
+.support-tools input[type=file]{display:none}
+.support-message img{display:block;max-width:min(100%,320px);max-height:300px;object-fit:contain;border-radius:10px}
