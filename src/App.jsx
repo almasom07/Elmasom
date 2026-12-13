@@ -276,6 +276,7 @@ function App() {
   const [rateMessage, setRateMessage] = useState("");
   const [reviewName, setReviewName] = useState("");
   const [reviewEmail, setReviewEmail] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
   const [reviewRating, setReviewRating] = useState(0);
   const [reviewSending, setReviewSending] = useState(false);
   const [reviewNotice, setReviewNotice] = useState("");
@@ -719,7 +720,7 @@ function App() {
     if (!adminAllowed || !supabase) return undefined;
     let active = true;
     const load = async () => {
-      const { data, error } = await supabase.from("customer_reviews").select("id,name,email,rating,created_at").order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await supabase.from("customer_reviews").select("id,name,email,rating,comment,created_at").order("created_at", { ascending: false }).limit(100);
       if (!active) return;
       if (error) setAdminReviewsError(error.message || (rtl ? "تعذر تحميل التقييمات." : "Could not load reviews."));
       else { setAdminReviewsError(""); setAdminReviews(data || []); }
@@ -910,14 +911,14 @@ function App() {
  async function submitCustomerReview(event) {
     event.preventDefault();
     setReviewNotice(""); setReviewError("");
-    const name=reviewName.trim(), email=reviewEmail.trim();
-    if(name.length<2||name.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||reviewRating<1||reviewRating>5){setReviewError(rtl?"يرجى إدخال اسم صحيح وبريد إلكتروني صالح واختيار عدد النجوم.":"Please enter a valid name and email, then choose a star rating.");return;}
+    const name=reviewName.trim(), email=reviewEmail.trim(), comment=reviewComment.trim();
+    if(name.length<2||name.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||comment.length<3||comment.length>1000||reviewRating<1||reviewRating>5){setReviewError(rtl?"يرجى إدخال اسم صحيح وبريد إلكتروني صالح واختيار عدد النجوم.":"Please enter a valid name, email, comment (3–1000 characters), and star rating.");return;}
     if(!supabase){setReviewError(rtl?"الخدمة غير متاحة حالياً. حاول لاحقاً.":"Reviews are temporarily unavailable. Please try again.");return;}
     setReviewSending(true);
     try{
-      const {error}=await supabase.from("customer_reviews").insert({name,email,rating:reviewRating});
+      const {error}=await supabase.from("customer_reviews").insert({name,email,rating:reviewRating,comment});
       if(error)throw error;
-      setReviewName("");setReviewEmail("");setReviewRating(0);
+      setReviewName("");setReviewEmail("");setReviewComment("");setReviewRating(0);
       setReviewNotice(rtl?"شكراً لك! تم إرسال تقييمك بنجاح.":"Thank you! Your rating has been submitted.");
       const {data}=await supabase.rpc("get_public_customer_reviews");if(Array.isArray(data))setCustomerReviews(data);
     }catch(err){console.error("Customer review submission:",err);setReviewError(rtl?"تعذر إرسال التقييم الآن. حاول مرة أخرى لاحقاً.":"Could not submit your rating. Please try again later.");}
@@ -926,7 +927,7 @@ function App() {
 
   async function loadAdminReviews(){
     if(!supabase||!adminAllowed)return;
-    const {data,error}=await supabase.from("customer_reviews").select("id,name,email,rating,created_at").order("created_at",{ascending:false}).limit(100);
+    const {data,error}=await supabase.from("customer_reviews").select("id,name,email,rating,comment,created_at").order("created_at",{ascending:false}).limit(100);
     if(error)setAdminReviewsError(error.message||(rtl?"تعذر تحميل التقييمات.":"Could not load reviews."));
     else{setAdminReviewsError("");setAdminReviews(data||[]);}
   }
@@ -1923,12 +1924,13 @@ function App() {
             <div className="review-form-title">{rtl?"يسعدنا أن نسمع رأيك":"We would love to hear from you"}</div>
             <label>{rtl?"الاسم":"Name"}<input type="text" autoComplete="name" minLength={2} maxLength={80} required value={reviewName} onChange={e=>setReviewName(e.target.value)} placeholder={rtl?"اكتب اسمك":"Enter your name"}/></label>
             <label>{rtl?"البريد الإلكتروني":"Email address"}<input type="email" autoComplete="email" maxLength={254} required value={reviewEmail} onChange={e=>setReviewEmail(e.target.value)} placeholder="example@email.com" dir="ltr"/></label>
+            <label>{rtl?"التعليق":"Comment"}<textarea required minLength={3} maxLength={1000} rows={4} value={reviewComment} onChange={e=>setReviewComment(e.target.value)} placeholder={rtl?"اكتب تعليقك عن تجربتك معنا...":"Tell us about your experience..."}/></label>
             <div className="review-rating-picker"><span>{rtl?"تقييمك":"Your rating"}</span><div role="group" aria-label={rtl?"اختر تقييمك من نجمة إلى خمس نجوم":"Choose a rating from one to five stars"}>{[1,2,3,4,5].map(star=><button key={star} type="button" className={star<=reviewRating?"selected":""} onClick={()=>setReviewRating(star)} aria-label={rtl?`${star} من 5 نجوم`:`${star} out of 5 stars`} aria-pressed={reviewRating===star}>★</button>)}</div><small>{reviewRating?(rtl?`${reviewRating} من 5`:`${reviewRating} of 5`):(rtl?"اختر عدد النجوم":"Select your stars")}</small></div>
             {reviewError&&<p className="review-feedback error-notice" role="alert">{reviewError}</p>}{reviewNotice&&<p className="review-feedback success-notice" role="status">{reviewNotice}</p>}
             <button className="gold-btn review-submit-btn" type="submit" disabled={reviewSending||!reviewRating}>{reviewSending?(rtl?"جارٍ الإرسال...":"Submitting..."):(rtl?"إرسال التقييم":"Submit rating")} <Send size={16}/></button>
             <small className="review-privacy-note">{rtl?"لن يظهر بريدك الإلكتروني للزوار.":"Your email address will never be shown publicly."}</small>
           </form>
-          <div className="customer-review-list"><h3>{rtl?"آراء عملائنا":"Customer ratings"}</h3>{customerReviews.length?customerReviews.slice(0,12).map(item=><article className="customer-review-card" key={item.id}><div className="review-avatar">{(item.name||"?").trim().charAt(0).toUpperCase()}</div><div className="review-card-content"><strong>{item.name}</strong><span className="review-card-stars" aria-label={`${item.rating} / 5`}>{"★".repeat(Number(item.rating))}{"☆".repeat(5-Number(item.rating))}</span><time>{new Date(item.created_at).toLocaleDateString(rtl?"ar":"en",{year:"numeric",month:"short",day:"numeric"})}</time></div></article>):<p className="small-note">{rtl?"كن أول من يشاركنا تقييمه.":"Be the first to leave a rating."}</p>}</div>
+          <div className="customer-review-list"><h3>{rtl?"آراء عملائنا":"Customer ratings"}</h3>{customerReviews.length?customerReviews.slice(0,12).map(item=><article className="customer-review-card" key={item.id}><div className="review-avatar">{(item.name||"?").trim().charAt(0).toUpperCase()}</div><div className="review-card-content"><strong>{item.name}</strong><span className="review-card-stars" aria-label={`${item.rating} / 5`}>{"★".repeat(Number(item.rating))}{"☆".repeat(5-Number(item.rating))}</span><time>{new Date(item.created_at).toLocaleDateString(rtl?"ar":"en",{year:"numeric",month:"short",day:"numeric"})}</time><p className="review-card-comment">{item.comment}</p></div></article>):<p className="small-note">{rtl?"كن أول من يشاركنا تقييمه.":"Be the first to leave a rating."}</p>}</div>
         </section>
 
         <section className="policies-section section" id="policies"><div className="eyebrow">ELMASOM · CUSTOMER CARE</div><h2>{rtl ? "سياسات المتجر والتوصيل" : "Store & delivery policies"}</h2>
@@ -2200,7 +2202,7 @@ function App() {
                   <div className="admin-panel-heading"><h3>{rtl?"تقييمات وآراء العملاء":"Customer ratings"}</h3><span>{adminReviews.length} {rtl?"تقييم":"ratings"}</span></div>
                   <div className="admin-review-summary"><strong>{adminReviews.length?(adminReviews.reduce((sum,item)=>sum+Number(item.rating||0),0)/adminReviews.length).toFixed(1):"—"}</strong><span>★★★★★</span><small>{rtl?"متوسط التقييم":"Average rating"}</small><button type="button" className="icon-btn" onClick={loadAdminReviews}><RefreshCw size={15}/>{rtl?"تحديث":"Refresh"}</button></div>
                   {adminReviewsError&&<p className="notice error-notice">{adminReviewsError}</p>}
-                  {adminReviews.length?<div className="admin-review-list">{adminReviews.map(item=><article key={item.id}><div><b>{item.name}</b><small>{item.email}</small><time>{new Date(item.created_at).toLocaleString(rtl?"ar":"en")}</time></div><span>{"★".repeat(Number(item.rating))}{"☆".repeat(5-Number(item.rating))}</span></article>)}</div>:<p className="small-note">{rtl?"لا توجد تقييمات حتى الآن.":"No ratings yet."}</p>}
+                  {adminReviews.length?<div className="admin-review-list">{adminReviews.map(item=><article key={item.id}><div><b>{item.name}</b><small>{item.email}</small><time>{new Date(item.created_at).toLocaleString(rtl?"ar":"en")}</time><p className="admin-review-comment">{item.comment}</p></div><span>{"★".repeat(Number(item.rating))}{"☆".repeat(5-Number(item.rating))}</span></article>)}</div>:<p className="small-note">{rtl?"لا توجد تقييمات حتى الآن.":"No ratings yet."}</p>}
                 </section>
 
                 <section className="admin-audit-panel support-admin-panel"><div className="admin-panel-heading"><h3><MessageCircle size={17}/> {rtl ? "الدردشة الفنية" : "Support inbox"}</h3><span>{adminSupportList.length} {rtl ? "محادثة" : "chats"}</span></div><div className="support-admin-layout"><div className="support-conversation-list">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportList.map(chat => <div className={`support-conversation-row ${adminSupportSelected === chat.id ? "active" : ""}`} key={chat.id}><button type="button" className="support-conversation-item" onClick={() => setAdminSupportSelected(chat.id)} aria-current={adminSupportSelected === chat.id ? "true" : undefined}><b>{chat.customer_name || "زائر"}</b><small>{chat.customer_phone || "—"} · {new Date(chat.updated_at).toLocaleString()}</small><span>{chat.last_message || ""}</span></button><button type="button" className="support-delete-btn" title={rtl ? "حذف المحادثة" : "Delete conversation"} aria-label={rtl ? "حذف المحادثة" : "Delete conversation"} onClick={() => deleteAdminSupportConversation(chat)} disabled={Boolean(adminSupportDeleting)}><Trash2 size={15}/>{adminSupportDeleting === chat.id ? (rtl ? "جارٍ الحذف" : "Deleting") : (rtl ? "حذف" : "Delete")}</button></div>)}{!adminSupportList.length && <p className="small-note">{rtl ? "لا توجد محادثات حتى الآن." : "No conversations yet."}</p>}</div><div className="support-admin-chat">{adminSupportSelected ? <><div className="support-messages">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "admin" ? "mine" : m.sender === "bot" ? "bot" : "theirs"}`}><small>{m.sender === "admin" ? (rtl ? "الإدارة" : "Admin") : m.sender === "bot" ? (rtl ? "المساعد الآلي" : "Elmasom assistant") : (rtl ? "العميل" : "Customer")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <><audio controls preload="metadata" playsInline src={m.attachment_url} /><a className="support-audio-fallback" href={m.attachment_url} target="_blank" rel="noreferrer">{rtl ? "فتح / تنزيل التسجيل الصوتي" : "Open / download audio"}</a></>)}{m.attachment_error && <small className="support-attachment-error">{rtl ? "تعذر فتح المرفق حالياً." : "Attachment unavailable right now."}</small>}<time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div><form className="support-compose support-compose-rich" onSubmit={sendAdminSupport}><textarea value={adminSupportDraft} onChange={e => setAdminSupportDraft(e.target.value)} placeholder={rtl ? "اكتب ردك للعميل..." : "Reply to customer..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={15}/>إرفاق<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={adminSupportSending || (!adminSupportDraft.trim() && !supportFile) || supportRecording}><Send size={15}/>{rtl ? "رد" : "Reply"}</button></div></form></> : <p className="small-note">{rtl ? "اختر محادثة للرد على العميل." : "Select a conversation to reply."}</p>}</div></div></section>
