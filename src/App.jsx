@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabaseConfig";
 import {
@@ -259,6 +260,7 @@ const copy = {
 };
 
 function App() {
+  const [welcomeOpen, setWelcomeOpen] = useState(() => Capacitor.isNativePlatform());
   const [lang, setLang] = useState(() => {
     try { return window.localStorage.getItem("elmasom-language") === "en" ? "en" : "ar"; }
     catch { return "ar"; }
@@ -2207,6 +2209,38 @@ function App() {
   useEffect(() => {
     if (adminAllowed) { loadAdminCoupons(); loadAdminRestockSubscriptions(); }
   }, [adminAllowed]);
+
+  if (welcomeOpen) {
+    return (
+      <div className={`welcome-screen ${lang === "ar" ? "welcome-rtl" : "welcome-ltr"}`} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+        <div className="welcome-orbit welcome-orbit-one" aria-hidden="true" />
+        <div className="welcome-orbit welcome-orbit-two" aria-hidden="true" />
+        <button className="welcome-language" type="button" onClick={() => setLang(current => current === "ar" ? "en" : "ar")}>
+          <Globe size={16} /> {lang === "ar" ? "English" : "العربية"}
+        </button>
+        <div className="welcome-content">
+          <div className="welcome-mark" aria-hidden="true">
+            <span className="welcome-mark-ring"><ShoppingBag size={48} strokeWidth={1.25} /><b>E</b></span>
+          </div>
+          <p className="welcome-eyebrow">{lang === "ar" ? "أناقة • جودة • ثقة" : "STYLE • QUALITY • TRUST"}</p>
+          <h1>{lang === "ar" ? "المعصوم" : "ELMASOM"}</h1>
+          <div className="welcome-rule"><span /></div>
+          <p className="welcome-tagline">{lang === "ar" ? "أسلوبك يبدأ من هنا" : "Your style begins here"}</p>
+          <p className="welcome-description">
+            {lang === "ar"
+              ? "اكتشف تجربة تسوق عصرية، اختيارات أنيقة، وتفاصيل صُممت لتمنحك تجربة تليق بك."
+              : "Discover a modern shopping experience, refined collections and thoughtful details made for you."}
+          </p>
+          <button className="welcome-enter" type="button" onClick={() => setWelcomeOpen(false)}>
+            <span>{lang === "ar" ? "ابدأ التسوق" : "Start shopping"}</span>
+            <span className="welcome-enter-arrow" aria-hidden="true">↗</span>
+          </button>
+          <div className="welcome-trust"><span />{lang === "ar" ? "تجربة تسوق سهلة وآمنة" : "A smooth and secure shopping experience"}</div>
+        </div>
+        <div className="welcome-footer"><span>ELMASOM</span><span>{lang === "ar" ? "صُممت لتليق بك" : "MADE FOR YOUR STYLE"}</span></div>
+      </div>
+    );
+  }
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
