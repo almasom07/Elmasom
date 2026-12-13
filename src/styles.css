@@ -2286,3 +2286,28 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
     align-items: flex-start;
   }
 }
+
+
+/* Customer favorites in the storefront header and account */
+.favorites-header-btn{position:relative;gap:7px}
+.favorites-header-btn b{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--gold-light,#d8b66b);color:#17130b;font-size:10px;font-weight:900;font-variant-numeric:tabular-nums}
+.account-favorites{display:grid;gap:11px;padding:14px;border:1px solid rgba(201,164,91,.24);border-radius:14px;background:rgba(201,164,91,.035)}
+.account-favorites-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.account-favorites-heading h3{display:flex;align-items:center;gap:8px;margin:0;color:var(--gold,#c9a45b);font-size:15px}
+.account-favorites-heading>span{display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:rgba(201,164,91,.14);color:var(--gold,#c9a45b);font-size:11px;font-weight:900}
+.account-favorites-list{display:grid;gap:8px}
+.account-favorite-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:8px;border:1px solid rgba(201,164,91,.16);border-radius:11px;background:rgba(255,255,255,.025)}
+.account-favorite-item>img{width:58px;height:66px;object-fit:contain;border-radius:8px;background:#f4f1e9}
+.account-favorite-details{display:grid;gap:5px;min-width:0}
+.account-favorite-details strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.account-favorite-details span{color:var(--gold,#c9a45b);font-size:12px;font-weight:800}
+.account-favorite-item .icon-btn{min-width:34px;min-height:34px;padding:6px}
+.account-favorite-remove{color:#d18a80}
+@media(max-width:650px){
+  .favorites-header-btn{min-width:36px;gap:4px}
+  .favorites-header-btn span{display:none}
+  .favorites-header-btn b{min-width:17px;height:17px;padding:0 4px;font-size:9px}
+  .account-favorite-item{grid-template-columns:48px minmax(0,1fr) auto auto;gap:6px;padding:7px}
+  .account-favorite-item>img{width:48px;height:56px}
+  .account-favorite-item .icon-btn{min-width:30px;min-height:32px;padding:5px}
+}
