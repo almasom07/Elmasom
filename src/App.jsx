@@ -2362,8 +2362,8 @@ function App() {
 
           <aside className="category-sidebar">
             <h3><Grid3X3 size={22}/>{rtl ? "أقسام المتجر" : "Shop categories"}</h3>
-            <button className={selectedCategory==="all"?"active":""} onClick={()=>setSelectedCategory("all")}>{rtl?"كل المنتجات":"All products"}<span>‹</span></button>
-            {categories.map(category=>{const Icon=categoryIcons[category.slug]||Store;return <button key={category.id} className={selectedCategory===category.id?"active":""} onClick={()=>setSelectedCategory(category.id)}><span className="category-name"><Icon size={19}/>{getCategoryName(category)}</span><span>‹</span></button>;})}
+            <button className={selectedCategory==="all"?"active":""} onClick={()=>{setShowFavorites(false);setSelectedCategory("all");}}>{rtl?"كل المنتجات":"All products"}<span>‹</span></button>
+            {categories.map(category=>{const Icon=categoryIcons[category.slug]||Store;return <button key={category.id} className={selectedCategory===category.id?"active":""} onClick={()=>{setShowFavorites(false);setSelectedCategory(category.id);}}><span className="category-name"><Icon size={19}/>{getCategoryName(category)}</span><span>‹</span></button>;})}
           </aside>
         </section>
 
