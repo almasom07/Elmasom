@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import App from './App.jsx';
@@ -35,3 +36,24 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 );
 
 configureNativeShell();
+
+// Handle Android's system back button: close the topmost storefront panel first.
+// Exit the app only when there is no open panel and no in-app history to return to.
+if (Capacitor.isNativePlatform()) {
+  CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+    const closeButton = document.querySelector('.overlay .drawer-head button.icon-btn');
+    if (closeButton) {
+      closeButton.click();
+      return;
+    }
+
+    if (canGoBack) {
+      window.history.back();
+      return;
+    }
+
+    CapacitorApp.exitApp().catch((error) => {
+      console.warn('Native app could not exit cleanly:', error);
+    });
+  });
+}
