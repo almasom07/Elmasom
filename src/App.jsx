@@ -2792,7 +2792,7 @@ function App() {
                   <div className="account-actions">
                     <button type="button" className="icon-btn" onClick={() => loadCustomerOrders()} disabled={accountOrdersLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh orders"}</button>
                     <button type="button" className="icon-btn" onClick={accountLogout} disabled={accountLoading}><LogOut size={15}/>{rtl ? "تسجيل الخروج" : "Sign out"}</button>
-                    {!adminAllowed && <button type="button" className="icon-btn" onClick={requestAccountDeletion}><Trash2 size={15}/>{rtl ? "طلب حذف الحساب" : "Request account deletion"}</button>}
+                    {!adminAllowed && <button type="button" className="icon-btn" onClick={requestAccountDeletion} disabled={accountLoading}><Trash2 size={15}/>{accountLoading ? (rtl ? "جارٍ حذف الحساب..." : "Deleting account...") : (rtl ? "حذف الحساب نهائياً" : "Delete account permanently")}</button>}
                   </div>
                 </div>
                 <section className="account-favorites">
