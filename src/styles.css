@@ -2037,3 +2037,36 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .exchange-rate-form .product-admin-actions{align-items:center;flex-wrap:wrap;gap:12px}
 .exchange-rate-form .small-note{line-height:1.7}
 .exchange-rate-panel .notice{margin:0}
+
+/* Customer ratings */
+.customer-reviews-section{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:28px 42px;align-items:start;padding:64px clamp(18px,5vw,72px);border-block:1px solid rgba(183,138,43,.18);background:linear-gradient(135deg,#101010,#191714 58%,#101010);color:#f8f5ed}
+.customer-reviews-heading{grid-column:1/-1;text-align:center;max-width:720px;margin:0 auto 4px}
+.customer-reviews-heading h2{font-size:clamp(28px,4vw,42px);margin:10px 0;color:#e0bd72}
+.customer-reviews-heading p{color:#c8c1b4;line-height:1.8}
+.customer-reviews-summary{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.customer-reviews-summary strong,.admin-review-summary strong{font-size:30px;color:#e4c47c;font-variant-numeric:tabular-nums}
+.customer-reviews-summary small{color:#b9b1a3}
+.review-summary-stars,.review-card-stars,.admin-review-summary>span,.admin-review-list article>span{color:#e2b957;letter-spacing:3px}
+.customer-review-form{display:grid;gap:15px;padding:26px;border:1px solid rgba(211,174,98,.28);border-radius:18px;background:rgba(255,255,255,.045);box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.review-form-title{font-size:19px;font-weight:700;color:#e6c77f}
+.customer-review-form label{display:grid;gap:8px;color:#e8dfcf;font-size:14px}
+.customer-review-form input{width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(220,202,164,.24);border-radius:10px;background:#0e0e0e;color:#fff;outline:none}
+.customer-review-form input:focus{border-color:#d6ad5c;box-shadow:0 0 0 3px rgba(214,173,92,.12)}
+.review-rating-picker{display:grid;gap:7px;color:#e8dfcf}
+.review-rating-picker>div{display:flex;gap:7px;direction:ltr;justify-content:flex-start}
+.review-rating-picker button{border:0;background:transparent;color:#625d53;font-size:34px;line-height:1;cursor:pointer;padding:2px;transition:transform .15s,color .15s}
+.review-rating-picker button.selected{color:#e6b84e}.review-rating-picker button:hover{transform:scale(1.12)}
+.review-rating-picker small,.review-privacy-note{color:#aaa294;font-size:12px}
+.review-submit-btn{justify-content:center;min-height:48px}.review-feedback{margin:0;padding:10px 12px;border-radius:8px;font-size:13px}
+.review-feedback.success-notice{background:rgba(58,145,94,.14);color:#a6e3bd}.review-feedback.error-notice{background:rgba(190,72,62,.14);color:#ffb4ab}
+.review-privacy-note{text-align:center}.customer-review-list{display:grid;align-content:start;gap:12px}
+.customer-review-list h3{margin:0 0 6px;color:#e6c77f;font-size:20px}
+.customer-review-card{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid rgba(211,174,98,.16);border-radius:13px;background:rgba(255,255,255,.035)}
+.review-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:rgba(211,174,98,.15);color:#e6c77f;font-weight:800}
+.review-card-content{display:grid;gap:4px;min-width:0}.review-card-content strong{color:#f7f1e6}.review-card-content time{color:#aaa294;font-size:11px}
+.customer-review-card .review-card-stars{font-size:14px;letter-spacing:2px}
+.customer-reviews-admin-panel{border-color:rgba(183,138,43,.3)}.admin-review-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+.admin-review-summary small{color:var(--muted,#777)}.admin-review-summary .icon-btn{margin-inline-start:auto}
+.admin-review-list{display:grid}.admin-review-list article{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 4px;border-top:1px solid rgba(183,138,43,.15)}
+.admin-review-list article>div{display:grid;gap:4px;min-width:0}.admin-review-list article small,.admin-review-list article time{font-size:12px;color:var(--muted,#777);overflow-wrap:anywhere}.admin-review-list article>span{white-space:nowrap}
+@media(max-width:760px){.customer-reviews-section{grid-template-columns:1fr;gap:22px;padding:42px 18px}.customer-review-form{padding:20px}.admin-review-list article{align-items:flex-start;flex-direction:column;gap:7px}}
