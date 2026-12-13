@@ -349,6 +349,19 @@ function App() {
   const [adminSupportSending, setAdminSupportSending] = useState(false);
   const [adminSupportDeleting, setAdminSupportDeleting] = useState(null);
 
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [accountUser, setAccountUser] = useState(null);
+  const [accountMode, setAccountMode] = useState("login");
+  const [accountName, setAccountName] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [accountNotice, setAccountNotice] = useState("");
+  const [customerOrders, setCustomerOrders] = useState([]);
+  const [customerOrderItems, setCustomerOrderItems] = useState({});
+  const [accountOrdersLoading, setAccountOrdersLoading] = useState(false);
+
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
@@ -578,6 +591,9 @@ function App() {
     async function syncAdminSession(session) {
       if (!session?.user) {
         if (!alive) return;
+        setAccountUser(null);
+        setCustomerOrders([]);
+        setCustomerOrderItems({});
         setAdminUser(null);
         setAdminAllowed(false);
         setAdminOrders([]);
@@ -587,6 +603,8 @@ function App() {
         return;
       }
 
+      setAccountUser(session.user);
+      setCheckoutForm(current => current.customer_email ? current : { ...current, customer_email: session.user.email || "" });
       try {
         const { data: allowed, error: roleError } = await supabase.rpc("is_admin");
         if (roleError) throw roleError;
@@ -1027,6 +1045,7 @@ function App() {
           .filter(item => item.id === product.id)          .reduce((sum, item) => sum + item.qty, 0);
         return { ...product, stock: Math.max(0, Number(product.stock) - ordered) };
       }));
+      if (accountUser) loadCustomerOrders(accountUser);
     } catch (err) {
       console.error("Checkout error:", err);
       setCheckoutError(err?.message || t.genericError);
@@ -1124,6 +1143,105 @@ function App() {
       setAdminError(err.message || "Could not load orders");
     } finally {
       setAdminLoading(false);
+    }
+  }
+
+  async function loadCustomerOrders(user = accountUser) {
+    if (!supabase || !user?.id) return;
+    setAccountOrdersLoading(true);
+    try {
+      const { data: orders, error } = await supabase
+        .from("orders")
+        .select("id,order_number,status,total_usd,currency,created_at,delivery_fee_usd,delivery_city,discount_usd,coupon_code")
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      const rows = orders || [];
+      setCustomerOrders(rows);
+      if (!rows.length) {
+        setCustomerOrderItems({});
+        return;
+      }
+      const { data: items, error: itemsError } = await supabase
+        .from("order_items")
+        .select("id,order_id,product_name,size,color,quantity,unit_price_usd,line_total_usd")
+        .in("order_id", rows.map(order => order.id));
+      if (itemsError) throw itemsError;
+      const grouped = {};
+      (items || []).forEach(item => {
+        if (!grouped[item.order_id]) grouped[item.order_id] = [];
+        grouped[item.order_id].push(item);
+      });
+      setCustomerOrderItems(grouped);
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر تحميل طلباتك." : "Could not load your orders."));
+    } finally {
+      setAccountOrdersLoading(false);
+    }
+  }
+
+  async function submitAccountAuth(event) {
+    event.preventDefault();
+    if (!supabase) return;
+    setAccountError("");
+    setAccountNotice("");
+    const email = accountEmail.trim().toLowerCase();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || accountPassword.length < 8) {
+      setAccountError(rtl ? "أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل." : "Enter a valid email and a password with at least 8 characters.");
+      return;
+    }
+    if (accountMode === "signup" && accountName.trim().length < 2) {
+      setAccountError(rtl ? "أدخل اسمك بشكل صحيح." : "Please enter your name.");
+      return;
+    }
+    setAccountLoading(true);
+    try {
+      if (accountMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password: accountPassword,
+          options: {
+            data: { full_name: accountName.trim() },
+            emailRedirectTo: window.location.origin
+          }
+        });
+        if (error) throw error;
+        setAccountPassword("");
+        if (data.session?.user) {
+          setAccountUser(data.session.user);
+          setAccountNotice(rtl ? "تم إنشاء حسابك بنجاح." : "Your account was created successfully.");
+        } else {
+          setAccountNotice(rtl ? "أرسلنا رابط تأكيد إلى بريدك الإلكتروني. أكّد البريد ثم سجّل الدخول." : "We sent a confirmation link to your email. Confirm it, then sign in.");
+          setAccountMode("login");
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password: accountPassword });
+        if (error) throw error;
+        setAccountUser(data.user);
+        setAccountPassword("");
+        setAccountNotice(rtl ? "مرحباً بعودتك." : "Welcome back.");
+      }
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر إكمال العملية." : "Could not complete the request."));
+    } finally {
+      setAccountLoading(false);
+    }
+  }
+
+  async function accountLogout() {
+    if (!supabase) return;
+    setAccountLoading(true);
+    setAccountError("");
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setAccountNotice("");
+      setAccountOpen(false);
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر تسجيل الخروج." : "Could not sign out."));
+    } finally {
+      setAccountLoading(false);
     }
   }
 
@@ -1909,6 +2027,11 @@ function App() {
   const lowStockProducts = adminProducts.filter(product => product.is_active && Number(product.stock) <= 5);
 
   useEffect(() => {
+    if (accountUser) loadCustomerOrders(accountUser);
+    else { setCustomerOrders([]); setCustomerOrderItems({}); }
+  }, [accountUser]);
+
+  useEffect(() => {
     if (adminAllowed) { loadAdminCoupons(); loadAdminRestockSubscriptions(); }
   }, [adminAllowed]);
 
@@ -1935,7 +2058,7 @@ function App() {
           <Search size={21} />
         </label>
         <div className="actions">
-          <button className="icon-btn account-btn" onClick={() => { setAdminError(""); setAdminOpen(true); }}><UserRound size={19} /><span>{rtl ? "حسابي" : "Account"}</span></button>
+          <button className="icon-btn account-btn" onClick={() => { setAccountError(""); setAccountNotice(""); setAccountOpen(true); }}><UserRound size={19} /><span>{rtl ? "حسابي" : "Account"}</span></button>
           <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}><ShoppingBag size={20} /><span>{cartCount}</span><b>{rtl ? "سلة التسوق" : "Cart"}</b></button>
           <button className="icon-btn admin-trigger" onClick={() => { setAdminError(""); setAdminOpen(true); }} title={adminText.login}><LockKeyhole size={17} /></button>
         </div>
@@ -2339,6 +2462,63 @@ function App() {
       )}
       {supportInfo && (
         <div className="overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSupportInfo(""); }}><aside className="drawer support-drawer"><div className="drawer-head"><h2>{supportInfo === "payment" ? <><ShieldCheck/> {rtl ? "طرق الدفع الآمنة" : "Secure payment methods"}</> : <><span className="motorbike-mark" aria-hidden="true">🏍️</span> {rtl ? "الشحن عبر بودا" : "Boda delivery"}</>}</h2><button className="icon-btn" onClick={() => setSupportInfo("")}><X/></button></div>{supportInfo === "payment" ? <div className="payment-method-list"><p><CreditCard/> {rtl ? "الدفع عند الاستلام" : "Cash on delivery"}</p><p><ShieldCheck/> {rtl ? "تحويل بنكي – بنك الخرطوم" : "Bank transfer – Bank of Khartoum"}</p><p><CreditCard/> {rtl ? "موبايل موني" : "Mobile Money"}</p><p><CreditCard/> Binance Pay</p><p><CreditCard/> USDT TRC20</p><small>{rtl ? "لن نعرض أرقام الحسابات أو بيانات التحويل في هذه النافذة." : "Account numbers and transfer details are not displayed here."}</small></div> : <div className="payment-method-list"><p><span className="motorbike-mark large" aria-hidden="true">🏍️</span> <strong>{rtl ? "بودا – توصيل بالدراجة النارية" : "Boda – motorbike delivery"}</strong></p><small>{rtl ? "تُحدد إمكانية ورسوم التوصيل حسب المنطقة عند تأكيد الطلب." : "Availability and delivery fees are confirmed based on your location."}</small></div>}</aside></div>
+      )}
+
+      {accountOpen && (
+        <div className="overlay account-overlay" onMouseDown={e => { if (e.target === e.currentTarget && !accountLoading) setAccountOpen(false); }}>
+          <aside className="drawer checkout-drawer account-drawer">
+            <div className="drawer-head">
+              <h2><UserRound size={21}/> {rtl ? "حساب العميل" : "Customer account"}</h2>
+              <button className="icon-btn" type="button" onClick={() => setAccountOpen(false)}><X /></button>
+            </div>
+            {accountUser ? (
+              <div className="account-content">
+                <div className="account-welcome">
+                  <strong>{rtl ? "مرحباً بك" : "Welcome"}</strong>
+                  <span>{accountUser.email}</span>
+                  <div className="account-actions">
+                    <button type="button" className="icon-btn" onClick={() => loadCustomerOrders()} disabled={accountOrdersLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh orders"}</button>
+                    <button type="button" className="icon-btn" onClick={accountLogout} disabled={accountLoading}><LogOut size={15}/>{rtl ? "تسجيل الخروج" : "Sign out"}</button>
+                  </div>
+                </div>
+                <h3>{rtl ? "سجل طلباتي" : "My order history"}</h3>
+                {accountOrdersLoading && <p className="notice">{rtl ? "جارٍ تحميل طلباتك..." : "Loading your orders..."}</p>}
+                {!accountOrdersLoading && !customerOrders.length && <p className="notice">{rtl ? "لا توجد طلبات مرتبطة بهذا الحساب بعد. يمكنك التسوق كضيف أو بحسابك." : "No orders are linked to this account yet. You can shop as a guest or while signed in."}</p>}
+                {customerOrders.map(order => (
+                  <article className="account-order-card" key={order.id}>
+                    <div className="account-order-head">
+                      <strong dir="ltr">{formatOrderReference(order.order_number)}</strong>
+                      <span>{rtl ? (statusLabels[order.status] || order.status) : (statusLabelsEn[order.status] || order.status)}</span>
+                    </div>
+                    <small>{new Date(order.created_at).toLocaleString(rtl ? "ar" : "en")}</small>
+                    <div className="account-order-items">
+                      {(customerOrderItems[order.id] || []).map(item => <p key={item.id}>{item.product_name} · {item.quantity} × ${Number(item.unit_price_usd).toFixed(2)}{item.size ? ` · ${item.size}` : ""}{item.color ? ` · ${item.color}` : ""}</p>)}
+                    </div>
+                    <div className="account-order-total"><span>{rtl ? "الإجمالي قبل رسوم التوصيل" : "Subtotal after discount"}</span><strong>${Number(order.total_usd || 0).toFixed(2)} USD</strong></div>
+                    {order.delivery_fee_usd == null && <small>{rtl ? "رسوم التوصيل لم تحدد بعد." : "Delivery fee is not set yet."}</small>}
+                    {order.delivery_city && <small>{rtl ? "مدينة التوصيل: " : "Delivery city: "}{order.delivery_city}</small>}
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <form className="checkout-form account-auth-form" onSubmit={submitAccountAuth}>
+                <p className="small-note">{rtl ? "أنشئ حساباً اختيارياً لحفظ طلباتك ومتابعتها. يمكنك الشراء كضيف دون إنشاء حساب." : "Create an optional account to keep your orders together. Guest checkout remains available."}</p>
+                <div className="account-mode-switch">
+                  <button type="button" className={accountMode === "login" ? "active" : ""} onClick={() => { setAccountMode("login"); setAccountError(""); setAccountNotice(""); }}>{rtl ? "تسجيل الدخول" : "Sign in"}</button>
+                  <button type="button" className={accountMode === "signup" ? "active" : ""} onClick={() => { setAccountMode("signup"); setAccountError(""); setAccountNotice(""); }}>{rtl ? "إنشاء حساب" : "Create account"}</button>
+                </div>
+                {accountMode === "signup" && <label>{rtl ? "الاسم الكامل" : "Full name"}<input autoComplete="name" maxLength={120} required value={accountName} onChange={e => setAccountName(e.target.value)} /></label>}
+                <label>{rtl ? "البريد الإلكتروني" : "Email"}<input type="email" autoComplete="email" maxLength={254} required value={accountEmail} onChange={e => setAccountEmail(e.target.value)} /></label>
+                <label>{rtl ? "كلمة المرور (8 أحرف على الأقل)" : "Password (at least 8 characters)"}<input type="password" autoComplete={accountMode === "signup" ? "new-password" : "current-password"} minLength={8} maxLength={128} required value={accountPassword} onChange={e => setAccountPassword(e.target.value)} /></label>
+                {accountError && <p className="notice error-notice">{accountError}</p>}
+                {accountNotice && <p className="notice">{accountNotice}</p>}
+                <button className="gold-btn full" type="submit" disabled={accountLoading}>{accountLoading ? "..." : accountMode === "signup" ? (rtl ? "إنشاء الحساب" : "Create account") : (rtl ? "دخول" : "Sign in")}</button>
+              </form>
+            )}
+            {accountError && accountUser && <p className="notice error-notice">{accountError}</p>}
+            {accountNotice && accountUser && <p className="notice">{accountNotice}</p>}
+          </aside>
+        </div>
       )}
 
       {adminOpen && (
