@@ -1,0 +1,23 @@
+{
+  "appId": "com.elmasom.store",
+  "appName": "Elmasom",
+  "webDir": "dist",
+  "backgroundColor": "#10100f",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2500,
+      "launchAutoHide": false,
+      "backgroundColor": "#10100f",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#10100f",
+      "overlaysWebView": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "style": "DARK"
+    }
+  }
+}
