@@ -890,7 +890,7 @@ function App() {
     try {
       const { data, error } = await supabase.rpc("subscribe_product_restock", { p_product_id: product.id, p_email: email });
       if (error) throw error;
-      setRestockMessage(data?.available ? (rtl ? "المنتج متوفر الآن، حدّث الصفحة لمشاهدته." : "This product is available now. Refresh the page to shop.") : (rtl ? "تم تسجيل بريدك. سنستخدمه للتواصل عند توفر المنتج." : "Your email has been registered for a restock update."));
+      setRestockMessage(data?.available ? (rtl ? "المنتج متوفر الآن، حدّث الصفحة لمشاهدته." : "This product is available now. Refresh the page to shop.") : (rtl ? "تم تسجيل بريدك ضمن قائمة انتظار توفر المنتج." : "Your email has been added to the restock request list."));
       if (!data?.available) setRestockEmail("");
     } catch (err) { setRestockMessage(err.message || (rtl ? "تعذر تسجيل طلب التنبيه." : "Could not save your restock request.")); }
     finally { setRestockSubmitting(false); }
@@ -2029,7 +2029,7 @@ function App() {
                         </div>
                       )}
                       <button className="quick-view-btn" type="button" onClick={() => { markProductViewed(product.id); setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
-                      {Number(product.stock)>0 ? <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button> : <a className="restock-request-btn" href={`https://wa.me/211981053572?text=${encodeURIComponent((rtl ? "مرحباً، أود معرفة موعد توفر المنتج مجدداً: " : "Hello, I would like to know when this product will be back in stock: ") + getProductName(product))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>{rtl ? "استفسر عن توفره" : "Ask about restock"}</a>}
+                      {Number(product.stock)>0 ? <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button> : <button type="button" className="restock-request-btn" onClick={() => { setQuickViewImage(0); setRestockMessage(""); setQuickViewProduct(product); }}>{rtl ? "سجل للتنبيه عند التوفر" : "Register for restock"}</button>}
                     </article>
                   );
                 })}
