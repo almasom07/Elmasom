@@ -2550,7 +2550,7 @@ function App() {
       <footer>
         <a className="brand" href="#home"><span className="crown">♛</span><span>Elmasom <b>Store</b></span></a>
         <span>{rtl ? "جنوب السودان · تسوق بثقة" : t.footer}</span>
-        <nav className="footer-links"><a href="#track-order">{rtl ? "تتبع الطلب" : "Track order"}</a><a href="#policies">{rtl ? "السياسات" : "Policies"}</a><a href="#contact">{rtl ? "تواصل معنا" : "Contact"}</a></nav>
+        <nav className="footer-links"><a href="#track-order">{rtl ? "تتبع الطلب" : "Track order"}</a><a href="#policies">{rtl ? "السياسات" : "Policies"}</a><a href="/privacy-policy.html">{rtl ? "سياسة الخصوصية" : "Privacy policy"}</a><a href="/delete-account.html">{rtl ? "حذف الحساب" : "Delete account"}</a><a href="#contact">{rtl ? "تواصل معنا" : "Contact"}</a></nav>
         <span>© {new Date().getFullYear()} Elmasom Store</span>
       </footer>
 
