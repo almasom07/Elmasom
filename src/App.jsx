@@ -1796,6 +1796,7 @@ function App() {
         <a href="#shop"><Flame size={17} />{rtl ? "العروض" : "Offers"}</a>
         <a href="#about"><UserRound size={17} />{rtl ? "من نحن" : "About us"}</a>
         <a href="#contact"><Headphones size={17} />{rtl ? "تواصل معنا" : "Contact"}</a>
+        <a href="#customer-reviews">{rtl ? "شاركنا رأيك" : "Reviews"}</a>
       </nav>
 
       <main>
