@@ -306,6 +306,13 @@ function App() {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutForm, setCheckoutForm] = useState(initialForm);
+  const [couponCode, setCouponCode] = useState("");
+  const [couponPreview, setCouponPreview] = useState(null);
+  const [couponChecking, setCouponChecking] = useState(false);
+  const [couponMessage, setCouponMessage] = useState("");
+  const [restockEmail, setRestockEmail] = useState("");
+  const [restockSubmitting, setRestockSubmitting] = useState(false);
+  const [restockMessage, setRestockMessage] = useState("");
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
   const [receiptFile, setReceiptFile] = useState(null);
@@ -363,6 +370,11 @@ function App() {
   const [productColorImageFiles, setProductColorImageFiles] = useState({});
   const emptyProductForm = { name: "", description: "", name_en: "", description_en: "", price_usd: "", stock: "0", category_id: "", sizes: "", colors: "", is_active: true };
   const [productForm, setProductForm] = useState(emptyProductForm);
+  const [adminCoupons, setAdminCoupons] = useState([]);
+  const [couponForm, setCouponForm] = useState({ code: "", discount_type: "percent", discount_value: "10", min_subtotal_usd: "0", max_discount_usd: "", usage_limit: "", expires_at: "" });
+  const [couponSaving, setCouponSaving] = useState(false);
+  const [adminRestockSubscriptions, setAdminRestockSubscriptions] = useState([]);
+  const [restockAdminLoading, setRestockAdminLoading] = useState(false);
 
   const t = copy[lang];
   const rtl = lang === "ar";
@@ -855,6 +867,82 @@ function App() {
     setCheckoutForm(old => ({ ...old, [field]: value }));
   }
 
+  async function applyCoupon() {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) { setCouponMessage(rtl ? "اكتب رمز الخصم أولاً." : "Enter a coupon code first."); return; }
+    if (!supabase || !cart.length) return;
+    setCouponChecking(true); setCouponMessage(""); setCouponPreview(null);
+    try {
+      const { data, error } = await supabase.rpc("validate_store_coupon", { p_code: code, p_subtotal_usd: totalUsd });
+      if (error) throw error;
+      if (!data?.valid) throw new Error(rtl ? "رمز الخصم غير صالح أو منتهي أو لا تنطبق شروطه على السلة." : (data?.message || "This coupon is invalid or its conditions are not met."));
+      setCouponPreview({ ...data, subtotal_usd: totalUsd });
+      setCouponMessage(rtl ? `تم تفعيل الخصم ${money(data.discount_usd)} بنجاح.` : `Coupon applied. You save ${money(data.discount_usd)}.`);
+    } catch (err) { setCouponMessage(err.message || (rtl ? "تعذر التحقق من رمز الخصم." : "Could not validate coupon.")); }
+    finally { setCouponChecking(false); }
+  }
+  function removeCoupon() { setCouponPreview(null); setCouponCode(""); setCouponMessage(""); }
+  async function subscribeToRestock(product) {
+    if (!supabase || restockSubmitting) return;
+    const email = restockEmail.trim();
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) { setRestockMessage(rtl ? "أدخل بريداً إلكترونياً صحيحاً." : "Enter a valid email address."); return; }
+    setRestockSubmitting(true); setRestockMessage("");
+    try {
+      const { data, error } = await supabase.rpc("subscribe_product_restock", { p_product_id: product.id, p_email: email });
+      if (error) throw error;
+      setRestockMessage(data?.available ? (rtl ? "المنتج متوفر الآن، حدّث الصفحة لمشاهدته." : "This product is available now. Refresh the page to shop.") : (rtl ? "تم تسجيل بريدك. سنستخدمه للتواصل عند توفر المنتج." : "Your email has been registered for a restock update."));
+      if (!data?.available) setRestockEmail("");
+    } catch (err) { setRestockMessage(err.message || (rtl ? "تعذر تسجيل طلب التنبيه." : "Could not save your restock request.")); }
+    finally { setRestockSubmitting(false); }
+  }
+  async function loadAdminCoupons() {
+    if (!supabase || !adminAllowed) return;
+    const { data, error } = await supabase.from("store_coupons").select("*").order("created_at", { ascending: false });
+    if (error) setAdminError(error.message); else setAdminCoupons(data || []);
+  }
+  async function saveStoreCoupon(event) {
+    event.preventDefault();
+    if (!supabase || !adminAllowed || couponSaving) return;
+    const code = couponForm.code.trim().toUpperCase();
+    const value = Number(couponForm.discount_value), minimum = Number(couponForm.min_subtotal_usd || 0);
+    const maxDiscount = couponForm.max_discount_usd.trim() ? Number(couponForm.max_discount_usd) : null;
+    const usageLimit = couponForm.usage_limit.trim() ? Number(couponForm.usage_limit) : null;
+    if (!/^[A-Z0-9_-]{3,40}$/.test(code) || !Number.isFinite(value) || value <= 0 || (couponForm.discount_type === "percent" && value > 100) || !Number.isFinite(minimum) || minimum < 0 || (maxDiscount !== null && (!Number.isFinite(maxDiscount) || maxDiscount <= 0)) || (usageLimit !== null && (!Number.isInteger(usageLimit) || usageLimit < 1))) { setAdminError(rtl ? "راجع بيانات الكوبون: الرمز والقيمة والحد الأدنى وحدود الاستخدام." : "Check the coupon code, discount, minimum and usage limit."); return; }
+    setCouponSaving(true); setAdminError("");
+    try {
+      const payload = { code, discount_type: couponForm.discount_type, discount_value: value, min_subtotal_usd: minimum, max_discount_usd: maxDiscount, usage_limit: usageLimit, expires_at: couponForm.expires_at ? new Date(couponForm.expires_at).toISOString() : null, created_by: adminUser?.id || null };
+      const { data, error } = await supabase.from("store_coupons").insert(payload).select().single();
+      if (error) throw error;
+      setAdminCoupons(old => [data, ...old]);
+      setCouponForm({ code: "", discount_type: "percent", discount_value: "10", min_subtotal_usd: "0", max_discount_usd: "", usage_limit: "", expires_at: "" });
+      setAdminError(rtl ? "تم إنشاء كود الخصم بنجاح." : "Coupon created successfully.");
+    } catch (err) { setAdminError(err.message || "Could not create coupon."); }
+    finally { setCouponSaving(false); }
+  }
+  async function toggleStoreCoupon(coupon) {
+    const { data, error } = await supabase.from("store_coupons").update({ is_active: !coupon.is_active, updated_at: new Date().toISOString() }).eq("id", coupon.id).select().single();
+    if (error) setAdminError(error.message); else setAdminCoupons(old => old.map(item => item.id === coupon.id ? data : item));
+  }
+  async function loadAdminRestockSubscriptions() {
+    if (!supabase || !adminAllowed) return;
+    setRestockAdminLoading(true);
+    try {
+      const { data, error } = await supabase.from("restock_subscriptions").select("id,product_id,customer_email,status,created_at,notified_at").eq("status", "pending").order("created_at", { ascending: false });
+      if (error) throw error;
+      const rows = data || [], ids = [...new Set(rows.map(row => row.product_id))];
+      let names = {};
+      if (ids.length) { const { data: productsData, error: productsError } = await supabase.from("products").select("id,name,name_en,stock").in("id", ids); if (productsError) throw productsError; names = Object.fromEntries((productsData || []).map(product => [product.id, product])); }
+      setAdminRestockSubscriptions(rows.map(row => ({ ...row, product: names[row.product_id] || null })));
+    } catch (err) { setAdminError(err.message || "Could not load restock requests."); }
+    finally { setRestockAdminLoading(false); }
+  }
+  async function copyRestockEmails() {
+    const emails = [...new Set(adminRestockSubscriptions.map(row => row.customer_email))].join("\\n");
+    if (!emails) return;
+    try { await navigator.clipboard.writeText(emails); setAdminError(rtl ? "تم نسخ عناوين البريد المسجلة." : "Subscriber email addresses copied."); }
+    catch { setAdminError(rtl ? "تعذر نسخ العناوين من هذا المتصفح." : "Could not copy addresses in this browser."); }
+  }
+
   function openCheckout() {
     if (!cart.length) return;
     setCheckoutError("");
@@ -885,6 +973,11 @@ function App() {
       return;
     }
 
+    if (couponPreview && couponPreview.subtotal_usd !== totalUsd) {
+      setCheckoutError(rtl ? "تغيرت محتويات السلة. أعد التحقق من كود الخصم قبل إرسال الطلب." : "Your cart changed. Please re-apply the coupon before submitting.");
+      return;
+    }
+
     if (!supabase) {
       setCheckoutError(t.genericError);
       return;
@@ -902,6 +995,7 @@ function App() {
       customer_email: form.customer_email.trim(),
       delivery_city: form.delivery_city.trim(),
       delivery_address: form.delivery_address.trim(),
+      coupon_code: couponPreview && couponPreview.subtotal_usd === totalUsd ? couponPreview.code : null,
       currency,
       payment_method: form.payment_method,
       items: cart.map(item => ({
@@ -926,6 +1020,7 @@ function App() {
       setCart([]);
       setRequestId(null);
       setCheckoutForm(initialForm);
+      setCouponCode(""); setCouponPreview(null); setCouponMessage("");
 
       setProducts(old => old.map(product => {
         const ordered = cart
@@ -1263,7 +1358,7 @@ function App() {
       if (result.error) throw result.error;
       setAdminProducts(old => editingProductId ? old.map(p => p.id === editingProductId ? result.data : p) : [result.data, ...old]);
       resetProductForm();
-      setAdminError(rtl ? "تم حفظ المنتج بنجاح." : "Product saved successfully.");
+      setAdminError(rtl ? "تم حفظ المنتج بنجاح. راجع طلبات التنبيه المسجلة إذا عاد المنتج للمخزون." : "Product saved. Review registered restock requests if stock has returned.");
       const { data: liveProducts } = await supabase.from("products").select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id").eq("is_active", true).order("created_at", { ascending: false });
       if (liveProducts) setProducts(liveProducts);
     } catch (err) {
@@ -2056,7 +2151,7 @@ function App() {
               <a className="product-share-link" href={`https://wa.me/?text=${encodeURIComponent((rtl ? "شاهد هذا المنتج من متجر المعصوم: " : "Check out this product from Elmasom: ") + getProductName(quickViewProduct) + " — " + window.location.origin)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{rtl ? "مشاركة المنتج عبر واتساب" : "Share product on WhatsApp"}</a>
               <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className={Number(quickViewProduct.stock)>0 && Number(quickViewProduct.stock)<=5 ? "quick-view-stock low-stock-text" : "quick-view-stock"}>{Number(quickViewProduct.stock)>0 ? (Number(quickViewProduct.stock)<=5 ? (rtl ? `متبقي ${quickViewProduct.stock} فقط — اطلبه الآن` : `Only ${quickViewProduct.stock} left — order soon`) : (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`)) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
-              {Number(quickViewProduct.stock)<=0 && <a className="restock-request-btn quick-restock" href={`https://wa.me/211981053572?text=${encodeURIComponent((rtl ? "مرحباً، أرجو إبلاغي عند توفر المنتج مجدداً: " : "Hello, please let me know when this product is restocked: ") + getProductName(quickViewProduct))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>{rtl ? "اسأل عن موعد توفر المنتج" : "Ask when it will be restocked"}</a>}
+              {Number(quickViewProduct.stock)<=0 && <div className="restock-subscribe-box"><p>{rtl ? "اترك بريدك الإلكتروني وسنحتفظ بطلبك لمعرفة موعد توفر المنتج." : "Leave your email to register your interest in this product."}</p><form onSubmit={e => { e.preventDefault(); subscribeToRestock(quickViewProduct); }}><input type="email" required maxLength={254} value={restockEmail} onChange={e => { setRestockEmail(e.target.value); setRestockMessage(""); }} placeholder={rtl ? "بريدك الإلكتروني" : "Your email address"} dir="ltr"/><button className="gold-btn" type="submit" disabled={restockSubmitting}>{restockSubmitting ? (rtl ? "جارٍ التسجيل..." : "Saving...") : (rtl ? "سجلني للتنبيه" : "Notify me")}</button></form>{restockMessage && <small role="status">{restockMessage}</small>}<a className="restock-request-btn quick-restock" href={`https://wa.me/211981053572?text=${encodeURIComponent((rtl ? "مرحباً، أرجو إبلاغي عند توفر المنتج مجدداً: " : "Hello, please let me know when this product is restocked: ") + getProductName(quickViewProduct))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>{rtl ? "التواصل عبر واتساب" : "Ask on WhatsApp"}</a></div>}
               {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>{setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}));setQuickViewImage(0);}}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
               {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
               <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{const chosen=selectedOptions[quickViewProduct.id]||{};if((quickViewProduct.colors||[]).length&&!chosen.color){alert(rtl?"يرجى اختيار اللون أولاً":"Please select a color first");return;}if((quickViewProduct.sizes||[]).length&&!chosen.size){alert(rtl?"يرجى اختيار المقاس أولاً":"Please select a size first");return;}add(quickViewProduct);setQuickViewProduct(null);}}>{t.add}<ShoppingBag size={17}/></button>
@@ -2128,6 +2223,8 @@ function App() {
                 <div className="order-reference-save"><span>{rtl ? "احفظ رقمك المرجعي لمتابعة الطلب" : "Save your reference to track this order"}</span><strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong><button type="button" className="icon-btn" onClick={() => { const ref = formatOrderReference(orderResult.order_number); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(ref).then(() => setReceiptMessage(rtl ? "تم نسخ الرقم المرجعي." : "Reference copied.")); }}>{rtl ? "نسخ الرقم المرجعي" : "Copy reference"}</button><button type="button" className="icon-btn" onClick={() => { setTrackingNumber(formatOrderReference(orderResult.order_number)); setTrackingPhone(orderResult.customer_phone || ""); setCheckoutOpen(false); setBagOpen(false); setTimeout(() => document.getElementById("track-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }}>{rtl ? "تتبع حالة الطلب الآن" : "Track this order now"}</button></div>
                 <p className="small-note">{rtl ? "احتفظ بهذا الرقم، واستخدمه مع رقم الهاتف الذي أدخلته عند الشراء لتتبع حالة طلبك." : "Keep this reference. Use it with the phone number entered at checkout to track your order."}</p>
                 <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
+                {Number(orderResult.discount_usd) > 0 && <p>{rtl ? "الخصم المطبق" : "Discount applied"} ({orderResult.coupon_code}): <strong>−{money(orderResult.discount_usd)}</strong></p>}
+                <p>{rtl ? "الإجمالي بعد الخصم" : "Total after discount"}: <strong>{money(orderResult.total_usd ?? orderResult.subtotal_usd)}</strong></p>
                 <p>{t.successNote}</p>
                 {orderResult?.payment_method !== "cash_on_delivery" && (
                   <form className="checkout-form" onSubmit={uploadPaymentReceipt}>
@@ -2193,7 +2290,9 @@ function App() {
                   </select>
                 </label>
 
+                <div className="coupon-checkout-box"><label>{rtl ? "كود الخصم" : "Discount code"}<input value={couponCode} maxLength={40} onChange={e => { setCouponCode(e.target.value.toUpperCase()); setCouponPreview(null); setCouponMessage(""); }} placeholder={rtl ? "أدخل كود الخصم" : "Enter coupon code"} dir="ltr" /></label><div className="coupon-actions"><button type="button" className="icon-btn" onClick={applyCoupon} disabled={couponChecking || !couponCode.trim()}>{couponChecking ? (rtl ? "جارٍ التحقق..." : "Checking...") : (rtl ? "تطبيق الكود" : "Apply code")}</button>{couponPreview && <button type="button" className="icon-btn" onClick={removeCoupon}>{rtl ? "إزالة" : "Remove"}</button>}</div>{couponMessage && <small className={couponPreview ? "coupon-success" : "coupon-error"} role="status">{couponMessage}</small>}</div>
                 <div className="cart-total"><span>{t.subtotal}</span><strong>{money(totalUsd)}</strong></div>
+                {couponPreview && couponPreview.subtotal_usd === totalUsd && <><div className="cart-total coupon-discount-row"><span>{rtl ? "الخصم" : "Discount"} ({couponPreview.code})</span><strong>−{money(couponPreview.discount_usd)}</strong></div><div className="cart-total"><span>{rtl ? "الإجمالي بعد الخصم" : "Total after discount"}</span><strong>{money(Math.max(0,totalUsd-Number(couponPreview.discount_usd)))}</strong></div></>}
                 <p className="small-note">{t.deliveryNotice}</p>
                 {checkoutError && <p className="notice error-notice">{checkoutError}</p>}
                 <button className="gold-btn full" type="submit" disabled={checkoutLoading || cart.length === 0}>
@@ -2267,6 +2366,24 @@ function App() {
                   </form>
                 </section>
 
+                <section className="admin-audit-panel coupon-admin-panel">
+                  <div className="admin-panel-heading"><h3>{rtl ? "أكواد الخصم والعروض" : "Discount coupons"}</h3><span>{adminCoupons.length}</span></div>
+                  <form className="checkout-form coupon-admin-form" onSubmit={saveStoreCoupon}>
+                    <label>{rtl ? "رمز الخصم" : "Coupon code"}<input required maxLength={40} value={couponForm.code} onChange={e => setCouponForm(v => ({ ...v, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") }))} placeholder="WELCOME10" dir="ltr" /></label>
+                    <div className="product-admin-grid"><label>{rtl ? "نوع الخصم" : "Discount type"}<select value={couponForm.discount_type} onChange={e => setCouponForm(v => ({ ...v, discount_type: e.target.value }))}><option value="percent">{rtl ? "نسبة مئوية %" : "Percentage %"}</option><option value="fixed">{rtl ? "مبلغ ثابت USD" : "Fixed amount USD"}</option></select></label><label>{rtl ? "قيمة الخصم" : "Discount value"}<input type="number" min="0.01" max={couponForm.discount_type === "percent" ? "100" : undefined} step="0.01" required value={couponForm.discount_value} onChange={e => setCouponForm(v => ({ ...v, discount_value: e.target.value }))}/></label></div>
+                    <div className="product-admin-grid"><label>{rtl ? "الحد الأدنى للسلة USD" : "Minimum subtotal USD"}<input type="number" min="0" step="0.01" value={couponForm.min_subtotal_usd} onChange={e => setCouponForm(v => ({ ...v, min_subtotal_usd: e.target.value }))}/></label><label>{rtl ? "أقصى خصم USD (اختياري)" : "Maximum discount USD (optional)"}<input type="number" min="0.01" step="0.01" value={couponForm.max_discount_usd} onChange={e => setCouponForm(v => ({ ...v, max_discount_usd: e.target.value }))}/></label></div>
+                    <div className="product-admin-grid"><label>{rtl ? "عدد الاستخدامات (اختياري)" : "Usage limit (optional)"}<input type="number" min="1" step="1" value={couponForm.usage_limit} onChange={e => setCouponForm(v => ({ ...v, usage_limit: e.target.value }))}/></label><label>{rtl ? "تاريخ الانتهاء (اختياري)" : "Expiry date (optional)"}<input type="datetime-local" value={couponForm.expires_at} onChange={e => setCouponForm(v => ({ ...v, expires_at: e.target.value }))}/></label></div>
+                    <button className="gold-btn full" type="submit" disabled={couponSaving}>{couponSaving ? (rtl ? "جارٍ الإنشاء..." : "Creating...") : (rtl ? "إنشاء كود الخصم" : "Create coupon")}</button>
+                  </form>
+                  <div className="admin-coupon-list">{adminCoupons.map(coupon => <article key={coupon.id}><div><b dir="ltr">{coupon.code}</b><span>{coupon.discount_type === "percent" ? `${coupon.discount_value}%` : `${Number(coupon.discount_value).toFixed(2)}`} · {rtl ? `استخدم ${coupon.usage_count}${coupon.usage_limit ? ` من ${coupon.usage_limit}` : ""}` : `${coupon.usage_count}${coupon.usage_limit ? ` / ${coupon.usage_limit}` : ""} uses`}</span><small>{coupon.is_active ? (rtl ? "نشط" : "Active") : (rtl ? "متوقف" : "Disabled")}{coupon.expires_at ? ` · ${new Date(coupon.expires_at).toLocaleDateString()}` : ""}</small></div><button type="button" className="icon-btn" onClick={() => toggleStoreCoupon(coupon)}>{coupon.is_active ? (rtl ? "إيقاف" : "Disable") : (rtl ? "تفعيل" : "Enable")}</button></article>)}</div>
+                  <button type="button" className="icon-btn" onClick={loadAdminCoupons}><RefreshCw size={15}/>{rtl ? "تحديث الأكواد" : "Refresh coupons"}</button>
+                </section>
+                <section className="admin-audit-panel restock-admin-panel">
+                  <div className="admin-panel-heading"><h3>{rtl ? "طلبات إشعار توفر المنتجات" : "Restock notification requests"}</h3><span>{adminRestockSubscriptions.length}</span></div>
+                  <p className="small-note">{rtl ? "هذه عناوين العملاء الذين طلبوا معرفة عودة المنتج. تُحفظ الطلبات بأمان ولا تُرسل رسائل تلقائية قبل ربط قالب حدث عودة المخزون بخدمة البريد." : "These are customers waiting for a product restock. Requests are stored securely; automatic email delivery requires the mail bridge to support a restock event."}</p>
+                  <div className="product-admin-actions"><button type="button" className="icon-btn" onClick={loadAdminRestockSubscriptions} disabled={restockAdminLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh requests"}</button><button type="button" className="icon-btn" onClick={copyRestockEmails} disabled={!adminRestockSubscriptions.length}>{rtl ? "نسخ عناوين البريد" : "Copy email list"}</button></div>
+                  {adminRestockSubscriptions.map(row => <article className="restock-admin-row" key={row.id}><b>{row.product?.name || row.product_id}</b><span dir="ltr">{row.customer_email}</span><small>{row.product?.stock > 0 ? (rtl ? "المنتج عاد للمخزون — بانتظار الإشعار" : "Back in stock — awaiting notification") : (rtl ? "بانتظار عودة المخزون" : "Waiting for restock")}</small></article>)}
+                </section>
                 <section className="admin-audit-panel customer-reviews-admin-panel">
                   <div className="admin-panel-heading"><h3>{rtl?"تقييمات وآراء العملاء":"Customer ratings"}</h3><span>{adminReviews.length} {rtl?"تقييم":"ratings"}</span></div>
                   <div className="admin-review-summary"><strong>{adminReviews.length?(adminReviews.reduce((sum,item)=>sum+Number(item.rating||0),0)/adminReviews.length).toFixed(1):"—"}</strong><span>★★★★★</span><small>{rtl?"متوسط التقييم":"Average rating"}</small><button type="button" className="icon-btn" onClick={loadAdminReviews}><RefreshCw size={15}/>{rtl?"تحديث":"Refresh"}</button></div>
