@@ -2109,3 +2109,5 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .tracking-step small{font-size:10px;color:#8b8579}
 .tracking-cancelled{padding:10px 12px;border-radius:9px;background:#fff0ed;color:#a23d32;line-height:1.7}
 @media(max-width:700px){.catalog-tools{justify-content:stretch}.favorite-filter{width:100%;justify-content:center}.recently-viewed{padding:14px}.recently-viewed-list{grid-template-columns:repeat(2,minmax(0,1fr))}.recently-viewed-heading{align-items:flex-start;flex-direction:column;gap:3px}}
+
+.product-share-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 12px;border:1px solid rgba(37,145,83,.28);border-radius:10px;background:#f3fbf6;color:#187746;font-size:13px;font-weight:800;text-decoration:none;transition:background .2s,border-color .2s}.product-share-link:hover{background:#e6f6ed;border-color:#75bd92}
