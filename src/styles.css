@@ -2118,3 +2118,13 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .restock-request-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(37,145,83,.3);border-radius:9px;background:#f3fbf6;color:#187746;font-size:12px;font-weight:850;text-align:center;text-decoration:none;transition:background .2s,border-color .2s,transform .2s}
 .restock-request-btn:hover{background:#e6f6ed;border-color:#75bd92;transform:translateY(-1px)}
 .quick-restock{margin:12px 0}
+
+
+/* Expanded store story and policy content */
+.about-promo-more{display:grid;gap:12px;margin:16px 0 18px}
+.about-promo-more p{margin:0;color:inherit;line-height:1.95;font-size:13px;opacity:.94}
+.policy-grid article{align-content:start}
+.policy-grid article p{line-height:1.95}
+.policy-grid article p+p{margin-top:12px}
+.story>div:last-child p{max-width:920px;line-height:2.05}
+@media(max-width:720px){.about-promo-more{gap:10px}.about-promo-more p{font-size:12px;line-height:1.9}.policy-grid article p{line-height:1.85}}
