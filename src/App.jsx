@@ -907,7 +907,7 @@ function App() {
           ? await supabase.from("customer_favorites").delete().eq("user_id", accountUser.id).eq("product_id", productId)
           : await supabase.from("customer_favorites").upsert(
               { user_id: accountUser.id, product_id: productId },
-              { onConflict: "user_id,product_id" }
+              { onConflict: "user_id,product_id", ignoreDuplicates: true }
             );
         if (result.error) throw result.error;
       } catch (err) {
