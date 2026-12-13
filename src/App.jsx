@@ -362,27 +362,41 @@ function App() {
     xl: "كبير جداً", "extra large": "كبير جداً",
     xxl: "كبير جداً جداً", "2xl": "كبير جداً جداً",
     xxxl: "كبير جداً جداً جداً", "3xl": "كبير جداً جداً جداً",
-    "one size": "مقاس موحد", "free size": "مقاس موحد"
+    "one size": "مقاس موحد", "free size": "مقاس موحد", "universal size": "مقاس موحد",
+    "100 ml": "100 مل", "set of 4 pieces": "طقم 4 قطع"
   };
   const reverseColorTranslations = Object.fromEntries(
     Object.entries(colorTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english])
   );
-  const reverseSizeTranslations = Object.fromEntries(
-    Object.entries(sizeTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english])
+  const reverseSizeTranslations = Object.fromEntries([
+    ...Object.entries(sizeTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english]),
+    ["قياس موحد", "one size"]
+  ]);
+  const extraColorTranslations = {
+    "black bottle": "عبوة سوداء",
+    "pink bottle": "عبوة وردية",
+    transparent: "شفاف"
+  };
+  const reverseExtraColorTranslations = Object.fromEntries(
+    Object.entries(extraColorTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english])
   );
 
   function getColorLabel(value) {
     if (!value) return "";
     const raw = String(value).trim();
     const normalized = raw.toLowerCase();
-    return rtl ? (colorTranslations[normalized] || raw) : (reverseColorTranslations[normalized] || raw);
+    return rtl
+      ? (colorTranslations[normalized] || reverseExtraColorTranslations[normalized] && raw || raw)
+      : (reverseColorTranslations[normalized] || reverseExtraColorTranslations[normalized] || raw);
   }
 
   function getSizeLabel(value) {
     if (!value) return "";
     const raw = String(value).trim();
     const normalized = raw.toLowerCase();
-    return rtl ? (sizeTranslations[normalized] || raw) : (reverseSizeTranslations[normalized] || raw);
+    return rtl
+      ? (sizeTranslations[normalized] || raw)
+      : (reverseSizeTranslations[normalized] || raw);
   }
   useEffect(() => {
     if (heroPaused) return undefined;
