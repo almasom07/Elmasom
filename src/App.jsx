@@ -270,6 +270,10 @@ function App() {
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [rate, setRate] = useState(null);
+  const [rateInput, setRateInput] = useState("");
+  const [rateUpdatedAt, setRateUpdatedAt] = useState(null);
+  const [rateSaving, setRateSaving] = useState(false);
+  const [rateMessage, setRateMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState([]);
@@ -350,11 +354,35 @@ function App() {
     document.title = rtl ? "المعصوم | متجر إلكتروني" : "Elmasom | Online Store";
   }, [lang, rtl]);
 
+  const sizeTranslations = {
+    xs: "صغير جداً", "extra small": "صغير جداً",
+    s: "صغير", small: "صغير",
+    m: "متوسط", medium: "متوسط",
+    l: "كبير", large: "كبير",
+    xl: "كبير جداً", "extra large": "كبير جداً",
+    xxl: "كبير جداً جداً", "2xl": "كبير جداً جداً",
+    xxxl: "كبير جداً جداً جداً", "3xl": "كبير جداً جداً جداً",
+    "one size": "مقاس موحد", "free size": "مقاس موحد"
+  };
+  const reverseColorTranslations = Object.fromEntries(
+    Object.entries(colorTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english])
+  );
+  const reverseSizeTranslations = Object.fromEntries(
+    Object.entries(sizeTranslations).map(([english, arabic]) => [arabic.toLowerCase(), english])
+  );
+
   function getColorLabel(value) {
     if (!value) return "";
-    const normalized = String(value).trim().toLowerCase();
-    if (!rtl) return value;
-    return colorTranslations[normalized] || value;
+    const raw = String(value).trim();
+    const normalized = raw.toLowerCase();
+    return rtl ? (colorTranslations[normalized] || raw) : (reverseColorTranslations[normalized] || raw);
+  }
+
+  function getSizeLabel(value) {
+    if (!value) return "";
+    const raw = String(value).trim();
+    const normalized = raw.toLowerCase();
+    return rtl ? (sizeTranslations[normalized] || raw) : (reverseSizeTranslations[normalized] || raw);
   }
   useEffect(() => {
     if (heroPaused) return undefined;
@@ -445,7 +473,7 @@ function App() {
             .eq("is_active", true)
             .order("created_at", { ascending: false }),
           supabase.from("exchange_rates")
-            .select("usd_to_ssp")
+            .select("usd_to_ssp,updated_at")
             .eq("is_active", true)
             .order("updated_at", { ascending: false })
             .limit(1)
@@ -461,7 +489,11 @@ function App() {
         else setProducts(p.data || []);
 
         if (r.error) console.error("Exchange rate:", r.error.message);
-        else if (r.data) setRate(Number(r.data.usd_to_ssp));
+        else if (r.data) {
+          setRate(Number(r.data.usd_to_ssp));
+          setRateInput(String(r.data.usd_to_ssp));
+          setRateUpdatedAt(r.data.updated_at || null);
+        }
 
         if (c.error) {
           setCategoryError(c.error.message);
@@ -969,6 +1001,32 @@ function App() {
     setAdminEmail("");
     setAdminPassword("");
     setAdminError("");
+  }
+
+  async function saveExchangeRate(e) {
+    e.preventDefault();
+    if (!supabase || !adminAllowed || rateSaving) return;
+    const nextRate = Number(rateInput);
+    if (!Number.isFinite(nextRate) || nextRate <= 0 || nextRate > 1000000000) {
+      setRateMessage(rtl ? "أدخل سعر صرف صحيحاً أكبر من صفر." : "Enter a valid exchange rate greater than zero.");
+      return;
+    }
+    setRateSaving(true);
+    setRateMessage("");
+    try {
+      const { data, error } = await supabase.rpc("admin_set_exchange_rate", { p_usd_to_ssp: nextRate });
+      if (error) throw error;
+      const saved = Array.isArray(data) ? data[0] : data;
+      if (!saved || !Number(saved.usd_to_ssp)) throw new Error(rtl ? "لم يتم تأكيد حفظ سعر الصرف." : "The exchange rate save could not be confirmed.");
+      setRate(Number(saved.usd_to_ssp));
+      setRateInput(String(saved.usd_to_ssp));
+      setRateUpdatedAt(saved.updated_at || new Date().toISOString());
+      setRateMessage(rtl ? "تم تحديث سعر الصرف بنجاح، وسيُستخدم فوراً في المتجر والطلبات الجديدة." : "Exchange rate updated. It now applies to the storefront and new orders.");
+    } catch (err) {
+      setRateMessage(err.message || (rtl ? "تعذر تحديث سعر الصرف." : "Could not update the exchange rate."));
+    } finally {
+      setRateSaving(false);
+    }
   }
 
   async function loadAdminProducts() {
@@ -1665,7 +1723,7 @@ function App() {
                       {(colors.length>0 || sizes.length>0) && (
                         <div className="product-options">
                           {colors.length>0 && <label>{t.chooseColor}<select value={options.color||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],color:e.target.value}}))}><option value="">{t.chooseColor}</option>{colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
-                          {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{size}</option>)}</select></label>}
+                          {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
                         </div>
                       )}
                       <button className="quick-view-btn" type="button" onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
@@ -1937,6 +1995,21 @@ function App() {
                     <button className="icon-btn" onClick={adminLogout}><LogOut size={16} />{adminText.logout}</button>
                   </div>
                 </div>
+
+                <section className="admin-audit-panel exchange-rate-panel">
+                  <div className="admin-panel-heading"><h3>{rtl ? "سعر صرف الدولار اليوم" : "Today's USD exchange rate"}</h3><span>USD → SSP</span></div>
+                  <form className="checkout-form exchange-rate-form" onSubmit={saveExchangeRate}>
+                    <p className="small-note">{rtl ? "أدخل قيمة الجنيه السوداني مقابل دولار أمريكي واحد. سيُحوّل المتجر أسعار المنتجات تلقائياً عند اختيار العميل SSP، وسيُحفظ سعر اليوم مع كل طلب جديد." : "Enter how many South Sudanese pounds equal one US dollar. Storefront prices convert automatically when customers choose SSP, and each new order stores the rate used."}</p>
+                    <label>{rtl ? "1 دولار أمريكي يساوي (جنيه جنوب سوداني)" : "1 US dollar equals (South Sudanese pounds)"}
+                      <input type="number" min="0.0001" max="1000000000" step="0.0001" required inputMode="decimal" value={rateInput} onChange={e => setRateInput(e.target.value)} placeholder="مثال: 4500" />
+                    </label>
+                    <div className="product-admin-actions">
+                      <button className="gold-btn" type="submit" disabled={rateSaving || !rateInput.trim()}>{rateSaving ? (rtl ? "جارٍ الحفظ..." : "Saving...") : (rtl ? "تحديث سعر اليوم" : "Update today's rate")}<RefreshCw size={15}/></button>
+                      <span className="small-note">{rateUpdatedAt ? (rtl ? "آخر تحديث: " : "Last updated: ") + new Date(rateUpdatedAt).toLocaleString(rtl ? "ar" : "en") : (rtl ? "لم يُسجل تحديث بعد" : "No update recorded yet")}</span>
+                    </div>
+                    {rateMessage && <p className="notice">{rateMessage}</p>}
+                  </form>
+                </section>
 
                 <section className="admin-audit-panel support-admin-panel"><div className="admin-panel-heading"><h3><MessageCircle size={17}/> {rtl ? "الدردشة الفنية" : "Support inbox"}</h3><span>{adminSupportList.length} {rtl ? "محادثة" : "chats"}</span></div><div className="support-admin-layout"><div className="support-conversation-list">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportList.map(chat => <div className={`support-conversation-row ${adminSupportSelected === chat.id ? "active" : ""}`} key={chat.id}><button type="button" className="support-conversation-item" onClick={() => setAdminSupportSelected(chat.id)} aria-current={adminSupportSelected === chat.id ? "true" : undefined}><b>{chat.customer_name || "زائر"}</b><small>{chat.customer_phone || "—"} · {new Date(chat.updated_at).toLocaleString()}</small><span>{chat.last_message || ""}</span></button><button type="button" className="support-delete-btn" title={rtl ? "حذف المحادثة" : "Delete conversation"} aria-label={rtl ? "حذف المحادثة" : "Delete conversation"} onClick={() => deleteAdminSupportConversation(chat)} disabled={Boolean(adminSupportDeleting)}><Trash2 size={15}/>{adminSupportDeleting === chat.id ? (rtl ? "جارٍ الحذف" : "Deleting") : (rtl ? "حذف" : "Delete")}</button></div>)}{!adminSupportList.length && <p className="small-note">{rtl ? "لا توجد محادثات حتى الآن." : "No conversations yet."}</p>}</div><div className="support-admin-chat">{adminSupportSelected ? <><div className="support-messages">{adminSupportError && <p className="support-attachment-error">{adminSupportError}</p>}{adminSupportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "admin" ? "mine" : m.sender === "bot" ? "bot" : "theirs"}`}><small>{m.sender === "admin" ? (rtl ? "الإدارة" : "Admin") : m.sender === "bot" ? (rtl ? "المساعد الآلي" : "Elmasom assistant") : (rtl ? "العميل" : "Customer")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <><audio controls preload="metadata" playsInline src={m.attachment_url} /><a className="support-audio-fallback" href={m.attachment_url} target="_blank" rel="noreferrer">{rtl ? "فتح / تنزيل التسجيل الصوتي" : "Open / download audio"}</a></>)}{m.attachment_error && <small className="support-attachment-error">{rtl ? "تعذر فتح المرفق حالياً." : "Attachment unavailable right now."}</small>}<time>{new Date(m.created_at).toLocaleString()}</time></div>)}</div><form className="support-compose support-compose-rich" onSubmit={sendAdminSupport}><textarea value={adminSupportDraft} onChange={e => setAdminSupportDraft(e.target.value)} placeholder={rtl ? "اكتب ردك للعميل..." : "Reply to customer..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={15}/>إرفاق<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={adminSupportSending || (!adminSupportDraft.trim() && !supportFile) || supportRecording}><Send size={15}/>{rtl ? "رد" : "Reply"}</button></div></form></> : <p className="small-note">{rtl ? "اختر محادثة للرد على العميل." : "Select a conversation to reply."}</p>}</div></div></section>
                 <section className="admin-report-grid">
