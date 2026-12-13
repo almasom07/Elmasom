@@ -41,6 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y librsvg2-bin imagemagick
           rsvg-convert -w 512 -h 512 public/favicon.svg -o /tmp/elmasom-icon.png
+          rsvg-convert -w 432 -h 432 public/android-foreground.svg -o /tmp/elmasom-foreground.png
           for spec in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
             set -- $spec
             density="$1"; legacy="$2"; foreground="$3"
@@ -48,7 +49,7 @@ jobs:
             mkdir -p "$target"
             convert /tmp/elmasom-icon.png -resize "${legacy}x${legacy}" "$target/ic_launcher.png"
             convert /tmp/elmasom-icon.png -resize "${legacy}x${legacy}" "$target/ic_launcher_round.png"
-            convert /tmp/elmasom-icon.png -resize "${foreground}x${foreground}" "$target/ic_launcher_foreground.png"
+            convert /tmp/elmasom-foreground.png -resize "${foreground}x${foreground}" "$target/ic_launcher_foreground.png"
           done
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
