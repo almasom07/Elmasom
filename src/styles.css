@@ -1979,3 +1979,26 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .footer-links a:hover{color:#f0bd54} footer>span{color:#bdb6a8}
 @media(max-width:700px){.quick-view-panel{grid-template-columns:1fr;gap:12px;padding:16px;max-height:90vh}.quick-view-main-image{height:min(42vh,310px)}.quick-view-content{padding-top:8px;gap:10px}.quick-view-content h2{font-size:21px}.drawer{width:min(100vw,440px);border-radius:0}footer{flex-direction:column;align-items:center;text-align:center}.footer-links{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.quick-view-btn,.qty button,.footer-links a{transition:none!important}}
+
+
+/* Support chat usability and accessible media controls */
+.support-admin-panel .support-admin-layout{align-items:stretch;gap:14px}
+.support-conversation-list{min-width:0;max-height:440px;overflow:auto;overscroll-behavior:contain}
+.support-admin-chat{min-width:0;display:flex;flex-direction:column;min-height:360px}
+.support-admin-chat .support-messages{flex:1;min-height:240px;max-height:440px;overscroll-behavior:contain}
+.support-message audio{max-width:100%;width:min(320px,100%);accent-color:#b78a2b}
+.support-audio-fallback{display:inline-block;margin:4px 0 2px;font-size:11px;font-weight:700;text-decoration:underline}
+.support-attachment-error{display:block;padding:9px 11px;border:1px solid #e8c7a1;border-radius:8px;background:#fff6e9;color:#8a4c17;font-size:12px;overflow-wrap:anywhere}
+.support-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.support-tools .icon-btn{white-space:nowrap}
+.support-compose-rich{flex-direction:column}
+.support-compose-rich .support-tools{justify-content:space-between}
+.support-compose-rich textarea{min-height:74px;resize:vertical}
+.support-message time{margin-top:6px}
+@media(max-width:760px){
+ .support-admin-panel .support-admin-layout{grid-template-columns:1fr}
+ .support-conversation-list{max-height:220px}
+ .support-admin-chat{min-height:300px}
+ .support-admin-chat .support-messages{max-height:46vh}
+ .support-compose-rich .support-tools{justify-content:flex-start}
+}
