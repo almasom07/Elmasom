@@ -1890,6 +1890,10 @@ function App() {
   const paidRevenueUsd = paidOrders.reduce((sum, order) => sum + Number(order.total_usd || 0), 0);
   const lowStockProducts = adminProducts.filter(product => product.is_active && Number(product.stock) <= 5);
 
+  useEffect(() => {
+    if (adminAllowed) { loadAdminCoupons(); loadAdminRestockSubscriptions(); }
+  }, [adminAllowed]);
+
   return (
     <div dir={rtl ? "rtl" : "ltr"} lang={lang} className={`app ${rtl ? "rtl" : "ltr"}`}>
       <div className="top-strip">
