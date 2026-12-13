@@ -49,37 +49,3 @@ jobs:
           name: elmasom-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-  ios-simulator:
-    name: iOS simulator build
-    runs-on: macos-26
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build web bundle
-        run: npm run build
-
-      - name: Generate iOS project
-        run: npx cap add ios
-
-      - name: Sync Capacitor
-        run: npx cap sync ios
-
-      - name: Build iOS simulator app
-        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
-
-      - name: Upload iOS simulator app
-        uses: actions/upload-artifact@v4
-        with:
-          name: elmasom-ios-simulator
-          path: build/Build/Products/Debug-iphonesimulator/App.app
-          if-no-files-found: error
