@@ -15,8 +15,8 @@ async function configureNativeShell() {
   document.documentElement.classList.add('native-app');
 
   try {
-    // DARK means light status-bar text, suitable for the dark storefront header.
-    await StatusBar.setStyle({ style: Style.Dark });
+    // LIGHT uses light status-bar icons/text, readable on the dark storefront and welcome screen.
+    await StatusBar.setStyle({ style: Style.Light });
     await StatusBar.setBackgroundColor({ color: '#10100f' });
   } catch (error) {
     console.warn('Native status bar setup was skipped:', error);
