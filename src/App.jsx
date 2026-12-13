@@ -1493,12 +1493,15 @@ function App() {
   async function uploadSupportMedia(conversationId, token, file, message) {
     if (!file) return;
     const guessedExt = (file.name.split(".").pop() || "").toLowerCase();
-    const inferredMime = file.type || ({
+    const mimeByExtension = {
       jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
       gif: "image/gif", avif: "image/avif", heic: "image/heic", heif: "image/heif",
-      webm: "audio/webm", ogg: "audio/ogg", mp4: "audio/mp4", mp3: "audio/mpeg", wav: "audio/wav", aac: "audio/aac"
-    }[guessedExt] || "");
-    const mimeType = inferredMime.split(";")[0].trim().toLowerCase();
+      webm: "audio/webm", ogg: "audio/ogg", mp4: "audio/mp4", m4a: "audio/mp4",
+      mp3: "audio/mpeg", wav: "audio/wav", aac: "audio/aac", "3gp": "audio/3gpp"
+    };
+    const browserMime = (file.type || "").split(";")[0].trim().toLowerCase();
+    // Some mobile browsers label recordings as application/octet-stream; trust the known extension in that case.
+    const mimeType = /^(image|audio)\//.test(browserMime) ? browserMime : (mimeByExtension[guessedExt] || browserMime);
     const isImage = mimeType.startsWith("image/");
     const isAudio = mimeType.startsWith("audio/");
     if (!isImage && !isAudio) throw new Error("نوع الملف غير مدعوم. أرسل صورة أو تسجيلاً صوتياً بصيغة معروفة.");
