@@ -2047,6 +2047,7 @@ function App() {
             <div className="quick-view-content">
               <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{getProductName(quickViewProduct)}</h2>
               <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
+              <a className="product-share-link" href={`https://wa.me/?text=${encodeURIComponent((rtl ? "شاهد هذا المنتج من متجر المعصوم: " : "Check out this product from Elmasom: ") + getProductName(quickViewProduct) + " — " + window.location.origin)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{rtl ? "مشاركة المنتج عبر واتساب" : "Share product on WhatsApp"}</a>
               <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className="quick-view-stock">{Number(quickViewProduct.stock)>0 ? (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
               {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>{setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}));setQuickViewImage(0);}}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
