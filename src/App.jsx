@@ -1213,7 +1213,7 @@ function App() {
   }
 
   async function loadAccountDeletionEvents() {
-    if (!supabase || !adminAllowed) return;
+    if (!supabase) return;
     const { data, error } = await supabase.from("account_deletion_events")
       .select("id,event_ref,event_type,status,reason_code,details,created_at")
       .order("created_at", { ascending: false })
