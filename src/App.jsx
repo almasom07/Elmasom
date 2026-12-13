@@ -2527,6 +2527,7 @@ function App() {
 
                       <div className="order-summary">
                         <p>{adminText.subtotal}: ${Number(order.subtotal_usd).toFixed(2)}</p>
+                        {Number(order.discount_usd || 0) > 0 && <p>{rtl ? "الخصم" : "Discount"} ({order.coupon_code || "—"}): −${Number(order.discount_usd).toFixed(2)}</p>}
                         <p>{adminText.fee}: {feeIsSet ? `$${Number(order.delivery_fee_usd).toFixed(2)}` : adminText.deliveryPending}</p>
                         <strong>{adminText.total}: {feeIsSet ? `$${Number(order.total_usd).toFixed(2)}` : adminText.deliveryPending}</strong>
                         {feeIsSet && order.currency === "SSP" && order.total_local != null && <p>SSP {Number(order.total_local).toLocaleString()}</p>}
