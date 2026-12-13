@@ -35,7 +35,7 @@ Creating a customer account is optional for placing an order where guest checkou
 
 ## 4. Service providers and sharing
 
-Information may be processed by service providers that host or operate parts of the store, including Supabase for database, authentication and file storage, and Vercel for website hosting and delivery. Information may also be shared when necessary to fulfil an order, respond to a support request, protect the service, or comply with a lawful request.
+Information may be processed by service providers that host or operate parts of the store, including Supabase for database, authentication, file storage and server-side functions; Vercel for website hosting and delivery; and Google Apps Script / Gmail for transactional order and status email notifications. Information may also be shared when necessary to fulfil an order, coordinate delivery, respond to a support request, protect the service, or comply with a lawful request. The business owner must verify the exact information sent to each provider and their current processing locations before publication.
 
 We do not sell personal information to advertisers.
 
