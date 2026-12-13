@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./supabaseConfig";
 import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, CreditCard,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
@@ -7,8 +8,8 @@ import {
   Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail
 } from "lucide-react";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabaseUrl = SUPABASE_URL;
+const supabaseKey = SUPABASE_PUBLISHABLE_KEY;
 
 const supabase = supabaseUrl && supabaseKey
   ? createClient(supabaseUrl, supabaseKey)
