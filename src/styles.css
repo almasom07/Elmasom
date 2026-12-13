@@ -2320,3 +2320,219 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+
+/* Premium native welcome screen — shown at every fresh Android app launch. */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(28px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom));
+  color: #f7f2e8;
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(201,164,91,.16), transparent 43%),
+    radial-gradient(ellipse at 8% 92%, rgba(201,164,91,.08), transparent 38%),
+    linear-gradient(145deg, #090909 0%, #15130f 52%, #080808 100%);
+  isolation: isolate;
+  animation: welcome-fade-in .7s ease both;
+}
+.welcome-screen::before,
+.welcome-screen::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(201,164,91,.13);
+  border-radius: 50%;
+  width: min(82vw, 620px);
+  aspect-ratio: 1;
+  z-index: -1;
+}
+.welcome-screen::before { transform: scale(1.22); }
+.welcome-screen::after { transform: scale(1.48); border-color: rgba(201,164,91,.07); }
+.welcome-orbit {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d8b66b;
+  box-shadow: 0 0 22px 5px rgba(201,164,91,.35);
+  pointer-events: none;
+}
+.welcome-orbit-one { top: 22%; inset-inline-start: 16%; }
+.welcome-orbit-two { bottom: 24%; inset-inline-end: 13%; width: 5px; height: 5px; opacity: .7; }
+.welcome-language {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  inset-inline-end: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(216,182,107,.32);
+  border-radius: 999px;
+  color: #e6d4ad;
+  background: rgba(255,255,255,.035);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+.welcome-content {
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 0 30px;
+  animation: welcome-rise .85s cubic-bezier(.2,.75,.25,1) both;
+}
+.welcome-mark { margin-bottom: 26px; }
+.welcome-mark-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border: 1px solid rgba(216,182,107,.7);
+  border-radius: 32px;
+  color: #d8b66b;
+  background: linear-gradient(145deg, rgba(216,182,107,.13), rgba(255,255,255,.025));
+  box-shadow: 0 18px 65px rgba(0,0,0,.35), inset 0 0 35px rgba(216,182,107,.07);
+  transform: rotate(-7deg);
+}
+.welcome-mark-ring svg { filter: drop-shadow(0 3px 12px rgba(216,182,107,.18)); }
+.welcome-mark-ring b {
+  position: absolute;
+  font-family: Georgia, serif;
+  font-size: 25px;
+  font-weight: 500;
+  color: #f4e4bd;
+  transform: rotate(7deg);
+}
+.welcome-eyebrow {
+  margin: 0 0 12px;
+  color: #d8b66b;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .28em;
+}
+.welcome-content h1 {
+  margin: 0;
+  color: #f7f0e1;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(42px, 12vw, 62px);
+  font-weight: 600;
+  letter-spacing: .045em;
+  line-height: 1.15;
+  text-shadow: 0 5px 30px rgba(216,182,107,.13);
+}
+.welcome-rtl .welcome-content h1 {
+  font-family: inherit;
+  font-size: clamp(42px, 11vw, 58px);
+  letter-spacing: 0;
+}
+.welcome-rule {
+  width: 100px;
+  height: 1px;
+  margin: 23px 0 18px;
+  background: linear-gradient(90deg, transparent, #c9a45b, transparent);
+}
+.welcome-rule span {
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: -2px auto 0;
+  border-radius: 50%;
+  background: #e4c77f;
+  box-shadow: 0 0 12px #c9a45b;
+}
+.welcome-tagline {
+  margin: 0;
+  color: #e8d4aa;
+  font-size: clamp(17px, 4.8vw, 21px);
+  font-weight: 700;
+}
+.welcome-description {
+  max-width: 350px;
+  margin: 13px 0 29px;
+  color: rgba(247,242,232,.68);
+  font-size: 13px;
+  line-height: 2;
+}
+.welcome-enter {
+  width: min(100%, 290px);
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  border: 1px solid #e0c17c;
+  border-radius: 12px;
+  color: #17130b;
+  background: linear-gradient(110deg, #b99048, #ead49b 48%, #c5a15b);
+  box-shadow: 0 12px 35px rgba(201,164,91,.2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.welcome-enter:active { transform: scale(.98); filter: brightness(.96); }
+.welcome-enter-arrow {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid rgba(23,19,11,.28);
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+}
+.welcome-trust {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  color: rgba(247,242,232,.48);
+  font-size: 11px;
+}
+.welcome-trust span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a9bd83;
+  box-shadow: 0 0 9px rgba(169,189,131,.5);
+}
+.welcome-footer {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  inset-inline: 24px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(216,182,107,.42);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+@keyframes welcome-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes welcome-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-height: 650px) {
+  .welcome-content { padding-top: 24px; padding-bottom: 16px; }
+  .welcome-mark { margin-bottom: 15px; }
+  .welcome-mark-ring { width: 78px; height: 78px; border-radius: 25px; }
+  .welcome-mark-ring svg { width: 38px; height: 38px; }
+  .welcome-description { margin: 8px 0 16px; line-height: 1.65; }
+  .welcome-rule { margin: 14px 0 12px; }
+  .welcome-trust { margin-top: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen, .welcome-content { animation: none; }
+  .welcome-enter { transition: none; }
+}
