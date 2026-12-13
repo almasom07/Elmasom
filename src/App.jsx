@@ -885,7 +885,7 @@ function App() {
   async function subscribeToRestock(product) {
     if (!supabase || restockSubmitting) return;
     const email = restockEmail.trim();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) { setRestockMessage(rtl ? "أدخل بريداً إلكترونياً صحيحاً." : "Enter a valid email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) { setRestockMessage(rtl ? "أدخل بريداً إلكترونياً صحيحاً." : "Enter a valid email address."); return; }
     setRestockSubmitting(true); setRestockMessage("");
     try {
       const { data, error } = await supabase.rpc("subscribe_product_restock", { p_product_id: product.id, p_email: email });
