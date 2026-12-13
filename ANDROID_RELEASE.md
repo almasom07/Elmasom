@@ -56,3 +56,16 @@ Keep at least two encrypted backups of the keystore and passwords in separate se
 - Confirm target age group and whether analytics, advertising or crash-reporting services are used.
 - Approve and test the account/data deletion process before Play submission.
 - Publish and test `https://elmasom.vercel.app/delete-account.html`; the Vercel daily free deployment quota currently blocks deployment.
+
+
+## Latest customer account deletion request work
+- In-app account drawer now includes a customer-only "Request account deletion" action. It opens an email draft addressed to store support with the signed-in account email; support must verify the request and process deletion. It deliberately does not delete records directly from the public client.
+- Public deletion-request page source is committed on `main` at `public/delete-account.html`. It is not yet published because Vercel returned its free daily deployment quota limit. The page URL must be tested after the next available deployment.
+- Google Play requires both an in-app deletion path and a public web resource when accounts can be created. Do not submit until both paths are live and verified.
+
+## Build the current branch after the latest source changes
+The Native App Build workflow is now also present on the default branch so GitHub exposes its manual Run workflow control. In GitHub Actions:
+1. Select **Native App Build**.
+2. Select **Run workflow**.
+3. Choose branch `feature/native-app-foundation`.
+4. Wait for the run to finish successfully, then download artifact `elmasom-android-debug`.
