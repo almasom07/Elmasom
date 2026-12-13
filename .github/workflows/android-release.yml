@@ -6,6 +6,9 @@ on:
       - feature/native-app-foundation
     paths:
       - ".github/workflows/android-release.yml"
+      - "src/App.jsx"
+      - "public/privacy-policy.html"
+      - "public/delete-account.html"
   workflow_dispatch:
     inputs:
       version_code:
