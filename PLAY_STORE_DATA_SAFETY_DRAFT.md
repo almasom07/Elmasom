@@ -12,6 +12,9 @@ Status: internal working draft only. Do not submit these answers until the owner
 - Order and status emails are sent through a Google Apps Script / Gmail mail bridge configured in Supabase Edge Function secrets.
 - Supabase stores authentication, orders, product/customer data, support content and uploaded files. Vercel hosts the web storefront.
 - The app uses HTTPS endpoints for Supabase, Vercel and the mail bridge. Verify all deployed endpoints before claiming encryption in transit.
+- The app is intended for adults aged 18 and over. The owner confirms there are no advertising SDKs or in-app advertisements.
+- In-app account deletion is implemented through an authenticated Supabase Edge Function. It deletes the Auth account and favorites and anonymizes personal contact/delivery details on eligible completed or cancelled orders. Orders still being processed block immediate deletion. A public deletion information page is also provided; verify it is deployed and accessible before Play submission.
+- Product, quantity, amount, payment and order-status records may remain in minimized/anonymized form for accounting, transaction evidence, disputes, security or legal obligations. Payment evidence may also be retained while needed for those purposes.
 - No card number, card PIN, bank login password, wallet private key or one-time password field is part of the checkout flow. Do not describe receipt upload as card processing.
 
 ## Likely Data safety categories to review in Play Console
@@ -41,7 +44,9 @@ Confirm the current contracts, locations, sub-processors and exact data sent to 
 - [ ] Confirm all data collected by the app, website and embedded SDKs, including whether IP/device diagnostics are logged by providers.
 - [ ] Confirm which data is encrypted in transit and at rest by each provider.
 - [ ] Confirm whether each data type is optional or required and whether it is processed ephemerally.
-- [ ] Confirm deletion workflow for account data, favorites, support messages/attachments, receipts and any retained order records.
+- [ ] Test in-app account deletion with a dedicated test account: successful deletion, active-order rejection, and completed/cancelled-order anonymization.
+- [ ] Confirm handling and retention periods for support messages/attachments, uploaded receipts and provider-side logs.
 - [ ] Confirm retention periods and legal/accounting exceptions with the business owner.
-- [ ] Complete the account deletion path both in-app and on a public web resource before Play submission.
+- [ ] Deploy and browser-test the public account deletion resource before Play submission.
+- [ ] Reconcile all Data safety answers with the final Android release bundle and the actual backend behavior.
 - [ ] Recheck the final answers against the live release candidate and Google's current Data safety form.
