@@ -1464,7 +1464,7 @@ function App() {
       setCustomerOrders([]);
       setCustomerOrderItems({});
       setAccountOpen(false);
-      window.alert(rtl ? "تم حذف حسابك بنجاح." : "Your Elmasom account has been deleted.");
+      const deletionReference = data.reference ? `\\n${rtl ? "رقم مرجع العملية: " : "Deletion reference: "}${data.reference}` : "";\n      window.alert((rtl ? "تم حذف حسابك بنجاح." : "Your Elmasom account has been deleted.") + deletionReference);
     } catch (err) {
       setAccountError(err.message || (rtl ? "تعذر حذف الحساب. يرجى التواصل مع الدعم." : "Could not delete your account. Please contact support."));
     } finally {
