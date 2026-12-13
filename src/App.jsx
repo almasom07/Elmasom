@@ -1485,9 +1485,19 @@ function App() {
     const isAudio = mimeType.startsWith("audio/");
     if (!isImage && !isAudio) throw new Error("نوع الملف غير مدعوم. أرسل صورة أو تسجيلاً صوتياً بصيغة معروفة.");
     if (file.size > 15 * 1024 * 1024) throw new Error("حجم المرفق يجب ألا يتجاوز 15 ميجابايت.");
-    const ext = (file.name.split(".").pop() || (isAudio ? "webm" : "jpg")).replace(/[^a-z0-9]/gi, "").toLowerCase() || (isAudio ? "webm" : "jpg");
-    const folder = token || "admin";
-    const path = conversationId + "/" + folder + "/" + crypto.randomUUID() + "." + ext;
+    const extensionByMime = {
+      "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
+      "image/avif": "avif", "image/heic": "heic", "image/heif": "heif",
+      "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4",
+      "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav",
+      "audio/aac": "aac", "audio/3gpp": "3gp"
+    };
+    const ext = extensionByMime[mimeType] || (isAudio ? "webm" : "jpg");
+    const folder = token ? String(token).trim() : "admin";
+    if (!conversationId || !/^[0-9a-f-]{36}$/i.test(String(conversationId))) throw new Error("معرّف المحادثة غير صالح.");
+    if (folder !== "admin" && !/^[0-9a-f-]{36}$/i.test(folder)) throw new Error("رمز المحادثة غير صالح. أعد فتح الدعم الفني.");
+    // Use a generated ASCII-only object name; never put the original filename in the Storage path.
+    const path = String(conversationId) + "/" + folder + "/" + crypto.randomUUID().replace(/-/g, "") + "." + ext;
     const { error: uploadError } = await supabase.storage.from("support-attachments").upload(path, file, { upsert: false, contentType: mimeType, cacheControl: "3600" });
     if (uploadError) throw uploadError;
     const { error } = await supabase.rpc("support_send_media", {
@@ -1503,8 +1513,8 @@ function App() {
 
   async function toggleSupportRecording() {
     if (supportRecording) {
-      supportRecorderRef.current?.stop();
-      setSupportRecording(false);
+      const activeRecorder = supportRecorderRef.current;
+      if (activeRecorder && activeRecorder.state !== "inactive") activeRecorder.stop();
       return;
     }
     try {
@@ -1518,16 +1528,27 @@ function App() {
       recorder.onerror = event => {
         console.error("Support recorder:", event.error);
         stream.getTracks().forEach(track => track.stop());
+        supportRecorderRef.current = null;
         setSupportRecording(false);
+        alert(rtl ? "حدث خطأ أثناء التسجيل. حاول مرة أخرى." : "Recording failed. Please try again.");
       };
       recorder.onstop = () => {
         const recordedType = recorder.mimeType || supportChunksRef.current.find(chunk => chunk.type)?.type || selectedMime || "audio/webm";
         const actualType = recordedType.split(";")[0].trim().toLowerCase();
         const extension = actualType.includes("mp4") ? "mp4" : actualType.includes("ogg") ? "ogg" : actualType.includes("mpeg") ? "mp3" : actualType.includes("wav") ? "wav" : "webm";
         const blob = new Blob(supportChunksRef.current, { type: actualType });
-        if (blob.size) setSupportFile(new File([blob], `voice-message.${extension}`, { type: actualType }));
-        else alert(rtl ? "التسجيل فارغ. حاول مرة أخرى." : "The recording is empty. Please try again.");
+        if (blob.size) {
+          setSupportFile(new File([blob], `voice-message.${extension}`, { type: actualType }));
+          setSupportDraft(current => current.trim() ? current : (rtl ? "تسجيل صوتي" : "Voice message"));
+          requestAnimationFrame(() => {
+            const composer = document.querySelector(".support-compose-rich textarea");
+            composer?.focus();
+          });
+        } else {
+          alert(rtl ? "التسجيل فارغ. حاول مرة أخرى." : "The recording is empty. Please try again.");
+        }
         stream.getTracks().forEach(track => track.stop());
+        supportRecorderRef.current = null;
         setSupportRecording(false);
       };
       supportRecorderRef.current = recorder;
@@ -2021,7 +2042,7 @@ function App() {
             <p className="small-note">{rtl ? "اكتب رسالتك وسيرد عليك فريق المعصوم من لوحة الإدارة." : "Send a message and our team will reply from the admin dashboard."}</p>
             {!supportConversation && <div className="checkout-form"><label>{rtl ? "اسمك (اختياري)" : "Your name (optional)"}<input value={supportName} onChange={e => setSupportName(e.target.value)} maxLength={100}/></label><label>{rtl ? "رقم الهاتف (اختياري)" : "Phone (optional)"}<input value={supportPhone} onChange={e => setSupportPhone(e.target.value)} maxLength={40}/></label></div>}
             <div className="support-messages">{supportLoadError && <p className="support-attachment-error">{supportLoadError}</p>}{supportMessages.map(m => <div key={m.id} className={`support-message ${m.sender === "customer" ? "mine" : m.sender === "bot" ? "bot" : "theirs"}`}><small>{m.sender === "customer" ? (rtl ? "أنت" : "You") : m.sender === "bot" ? (rtl ? "المساعد الآلي" : "Elmasom assistant") : (rtl ? "فريق المعصوم" : "Elmasom team")}</small><p>{m.message}</p>{m.attachment_url && (m.attachment_type === "image" ? <a href={m.attachment_url} target="_blank" rel="noreferrer"><img className="support-attachment-image" src={m.attachment_url} alt={m.attachment_name || "مرفق"} /></a> : <><audio controls preload="metadata" playsInline src={m.attachment_url} /><a className="support-audio-fallback" href={m.attachment_url} target="_blank" rel="noreferrer">{rtl ? "فتح / تنزيل التسجيل الصوتي" : "Open / download audio"}</a></>)}{m.attachment_error && <small className="support-attachment-error">{rtl ? "تعذر تحميل المرفق. حدّث المحادثة وحاول مجدداً." : "Attachment unavailable. Refresh and try again."}</small>}<time>{new Date(m.created_at).toLocaleTimeString()}</time></div>)}{!supportMessages.length && <p className="small-note">{rtl ? "ابدأ المحادثة بإرسال رسالتك." : "Start by sending your message."}</p>}</div>
-            <form className="support-compose support-compose-rich" onSubmit={sendCustomerSupport}><textarea value={supportDraft} onChange={e => setSupportDraft(e.target.value)} placeholder={rtl ? "اكتب رسالتك هنا..." : "Type your message..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={16}/>{rtl ? "صورة/صوت" : "Attach"}<input type="file" accept="image/*,audio/*" hidden onChange={e => setSupportFile(e.target.files?.[0] || null)}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording} disabled={supportSending}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name}</small>}<button className="gold-btn" disabled={supportSending || (!supportDraft.trim() && !supportFile) || supportRecording}><Send size={16}/>{rtl ? "إرسال" : "Send"}</button></div></form>
+            <form className="support-compose support-compose-rich" onSubmit={sendCustomerSupport}><textarea value={supportDraft} onChange={e => setSupportDraft(e.target.value)} placeholder={rtl ? "اكتب رسالتك هنا..." : "Type your message..."} maxLength={2000}/><div className="support-tools"><label className="icon-btn"><Upload size={16}/>{rtl ? "صورة/صوت" : "Attach"}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,audio/webm,audio/ogg,audio/mp4,audio/mpeg,audio/wav,audio/aac,audio/3gpp" hidden onChange={e => { const file=e.target.files?.[0]||null; setSupportFile(file); if(file) setSupportDraft(current=>current.trim()?current:(rtl?"مرفق":"Attachment")); }}/></label><button type="button" className="icon-btn" onClick={toggleSupportRecording} disabled={supportSending}>{supportRecording ? "إيقاف التسجيل" : "🎙️ تسجيل صوتي"}</button>{supportFile && <small>{supportFile.name} <button type="button" className="icon-btn" onClick={()=>setSupportFile(null)}>{rtl ? "إزالة" : "Remove"}</button></small>}<button className="gold-btn" disabled={supportSending || (!supportDraft.trim() && !supportFile) || supportRecording}><Send size={16}/>{rtl ? "إرسال" : "Send"}</button></div></form>
           </aside>
         </div>
       )}
