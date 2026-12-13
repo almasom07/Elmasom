@@ -2025,3 +2025,11 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .support-delete-btn:disabled{opacity:.55;cursor:wait}
 .support-delete-btn:focus-visible{outline:3px solid rgba(183,138,43,.45);outline-offset:2px}
 @media(max-width:760px){.support-conversation-row{gap:4px}.support-delete-btn{padding:0 7px;font-size:10px}}
+
+/* Daily exchange-rate control */
+.exchange-rate-panel{border-color:rgba(183,138,43,.28);background:linear-gradient(145deg,rgba(183,138,43,.055),rgba(255,255,255,.98))}
+.exchange-rate-form{max-width:720px;gap:12px}
+.exchange-rate-form input{font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
+.exchange-rate-form .product-admin-actions{align-items:center;flex-wrap:wrap;gap:12px}
+.exchange-rate-form .small-note{line-height:1.7}
+.exchange-rate-panel .notice{margin:0}
