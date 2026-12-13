@@ -2267,7 +2267,7 @@ function App() {
 
       <header className="header">
         <a className="brand" href="#home" aria-label="Elmasom home">
-          <span className="brand-emblem"><ShoppingBag size={45} /><b>E</b></span>
+          <img className="brand-logo" src="/favicon.svg" alt="Elmasom" />
           <span className="brand-wordmark"><strong>{rtl ? "المعصوم" : "Elmasom"}</strong><small>{rtl ? "Elmasom Store" : "Your trusted store"}</small></span>
         </a>
         <label className="search header-search">
