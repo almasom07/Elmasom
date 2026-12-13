@@ -26,7 +26,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
       - name: Install dependencies
         run: npm install
@@ -45,6 +44,10 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
 
       - name: Build debug APK (retry transient repository errors)
         working-directory: android
