@@ -1356,9 +1356,27 @@ function App() {
         ? await supabase.from("products").update(payload).eq("id", editingProductId).select().single()
         : await supabase.from("products").insert(payload).select().single();
       if (result.error) throw result.error;
+      let restockNotice = "";
+      if (existing && Number(existing.stock) <= 0 && Number(result.data.stock) > 0 && result.data.is_active === true) {
+        try {
+          const { data: notificationResult, error: notificationError } = await supabase.functions.invoke("notify-product-restock", {
+            body: { product_id: result.data.id }
+          });
+          if (notificationError) throw notificationError;
+          if (notificationResult?.ok !== true) throw new Error(notificationResult?.error || "Restock email was not confirmed.");
+          restockNotice = Number(notificationResult.notified || 0) > 0
+            ? (rtl ? ` تم إرسال إشعار توفر المنتج إلى ${notificationResult.notified} عميل.` : ` Restock email sent to ${notificationResult.notified} subscriber(s).`)
+            : (rtl ? " لا توجد طلبات انتظار معلقة لهذا المنتج." : " No pending restock subscribers for this product.");
+        } catch (notificationError) {
+          console.error("Restock notification:", notificationError);
+          restockNotice = rtl
+            ? " تعذر تأكيد إشعارات توفر المنتج. يمكنك إعادة المحاولة بتحديث المنتج مرة أخرى."
+            : " Restock emails could not be confirmed. You can retry by saving the product again.";
+        }
+      }
       setAdminProducts(old => editingProductId ? old.map(p => p.id === editingProductId ? result.data : p) : [result.data, ...old]);
       resetProductForm();
-      setAdminError(rtl ? "تم حفظ المنتج بنجاح. راجع طلبات التنبيه المسجلة إذا عاد المنتج للمخزون." : "Product saved. Review registered restock requests if stock has returned.");
+      setAdminError((rtl ? "تم حفظ المنتج بنجاح." : "Product saved successfully.") + restockNotice);
       const { data: liveProducts } = await supabase.from("products").select("id,name,description,name_en,description_en,price_usd,stock,image_urls,sizes,colors,category_id").eq("is_active", true).order("created_at", { ascending: false });
       if (liveProducts) setProducts(liveProducts);
     } catch (err) {
