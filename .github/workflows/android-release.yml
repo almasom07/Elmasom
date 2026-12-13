@@ -94,8 +94,17 @@ jobs:
               }
           """
               data = re.sub(r'\n\s*buildTypes\s*\{', '\n' + signing + '\n    buildTypes {', data, count=1)
-          data = re.sub(r'(defaultConfig\s*\{)', r'\1\n        versionCode ' + os.environ["VERSION_CODE"] + '\n        versionName "' + os.environ["VERSION_NAME"] + '"', data, count=1)
-          data = re.sub(r'(release\s*\{)', r'\1\n            signingConfig signingConfigs.release', data, count=1)
+          def set_default(match):
+              block = match.group(0)
+              block = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + os.environ["VERSION_CODE"], block)
+              block = re.sub(r'versionName\\s+"[^"]+"', 'versionName "' + os.environ["VERSION_NAME"] + '"', block)
+              if not re.search(r'versionCode\\s+', block):
+                  block = block[:-1] + '\\n        versionCode ' + os.environ["VERSION_CODE"] + '\\n    }'
+              if not re.search(r'versionName\\s+', block):
+                  block = block[:-1] + '\\n        versionName "' + os.environ["VERSION_NAME"] + '"\\n    }'
+              return block
+          data = re.sub(r'defaultConfig\\s*\\{[^}]*\\}', set_default, data, count=1, flags=re.S)
+          data = re.sub(r'(buildTypes\\s*\\{\\s*release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', data, count=1)
           with open(path, "w", encoding="utf-8") as f:
               f.write(data)
           PY
