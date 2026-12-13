@@ -359,6 +359,7 @@ function App() {
   const [accountLoading, setAccountLoading] = useState(false);
   const [accountError, setAccountError] = useState("");
   const [accountNotice, setAccountNotice] = useState("");
+  const [accountNeedsConfirmation, setAccountNeedsConfirmation] = useState(false);
   const [customerOrders, setCustomerOrders] = useState([]);
   const [customerOrderItems, setCustomerOrderItems] = useState({});
   const [accountOrdersLoading, setAccountOrdersLoading] = useState(false);
@@ -588,6 +589,16 @@ function App() {
   useEffect(() => {
     if (!supabase) return undefined;
     let alive = true;
+    const initialAuthHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const signupConfirmationPending = initialAuthHash.get("type") === "signup" || initialAuthHash.get("type") === "email";
+    const authCallbackError = initialAuthHash.get("error_description");
+
+    if (authCallbackError) {
+      setAccountOpen(true);
+      setAccountError(decodeURIComponent(authCallbackError.replace(/\+/g, " ")));
+      setAccountNeedsConfirmation(true);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    }
 
     async function syncAdminSession(session) {
       if (!session?.user) {
@@ -647,8 +658,20 @@ function App() {
       syncAdminSession(data.session);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       Promise.resolve().then(() => syncAdminSession(session));
+      if (signupConfirmationPending && (event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
+        setAccountOpen(true);
+        setAccountMode("login");
+        setAccountEmail(session.user.email || "");
+        setAccountPassword("");
+        setAccountNeedsConfirmation(false);
+        setAccountError("");
+        setAccountNotice(rtl
+          ? "تم تأكيد بريدك الإلكتروني بنجاح. حسابك جاهز الآن ويمكنك تسجيل الدخول ومتابعة طلباتك."
+          : "Your email has been confirmed. Your account is ready; sign in to track your orders.");
+        window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+      }
     });
 
     return () => {
@@ -1221,27 +1244,56 @@ function App() {
           password: accountPassword,
           options: {
             data: { full_name: accountName.trim() },
-            emailRedirectTo: window.location.origin
+            emailRedirectTo: "https://elmasom.vercel.app/"
           }
         });
         if (error) throw error;
         setAccountPassword("");
         if (data.session?.user) {
+          setAccountNeedsConfirmation(false);
           setAccountUser(data.session.user);
           setAccountNotice(rtl ? "تم إنشاء حسابك بنجاح." : "Your account was created successfully.");
         } else {
-          setAccountNotice(rtl ? "أرسلنا رابط تأكيد إلى بريدك الإلكتروني. أكّد البريد ثم سجّل الدخول." : "We sent a confirmation link to your email. Confirm it, then sign in.");
+          setAccountNeedsConfirmation(true);
+          setAccountNotice(rtl
+            ? "أرسلنا رسالة تأكيد من نظام المتجر إلى بريدك الإلكتروني. افتح الرسالة واضغط «تأكيد البريد الإلكتروني» للعودة إلى المتجر وتفعيل حسابك."
+            : "We sent a confirmation email. Open it and select “Confirm email” to return to the store and activate your account.");
           setAccountMode("login");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password: accountPassword });
         if (error) throw error;
+        setAccountNeedsConfirmation(false);
         setAccountUser(data.user);
         setAccountPassword("");
         setAccountNotice(rtl ? "مرحباً بعودتك." : "Welcome back.");
       }
     } catch (err) {
       setAccountError(err.message || (rtl ? "تعذر إكمال العملية." : "Could not complete the request."));
+    } finally {
+      setAccountLoading(false);
+    }
+  }
+
+  async function resendSignupConfirmation() {
+    if (!supabase) return;
+    const email = accountEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAccountError(rtl ? "أدخل البريد الإلكتروني الذي سجلت به أولاً." : "Enter the email address you registered with.");
+      return;
+    }
+    setAccountLoading(true);
+    setAccountError("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: "https://elmasom.vercel.app/" }
+      });
+      if (error) throw error;
+      setAccountNotice(rtl ? "أعدنا إرسال رسالة التأكيد. افحص الوارد والرسائل غير المرغوب فيها." : "Confirmation email resent. Check your inbox and spam folder.");
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر إعادة إرسال رسالة التأكيد." : "Could not resend the confirmation email."));
     } finally {
       setAccountLoading(false);
     }
@@ -2558,6 +2610,7 @@ function App() {
                 <label>{rtl ? "كلمة المرور (8 أحرف على الأقل)" : "Password (at least 8 characters)"}<input type="password" autoComplete={accountMode === "signup" ? "new-password" : "current-password"} minLength={8} maxLength={128} required value={accountPassword} onChange={e => setAccountPassword(e.target.value)} /></label>
                 {accountError && <p className="notice error-notice">{accountError}</p>}
                 {accountNotice && <p className="notice">{accountNotice}</p>}
+                {accountNeedsConfirmation && <button type="button" className="gold-btn full" onClick={resendSignupConfirmation} disabled={accountLoading}>{accountLoading ? "..." : (rtl ? "إعادة إرسال رسالة التأكيد" : "Resend confirmation email")}</button>}
                 <button className="gold-btn full" type="submit" disabled={accountLoading}>{accountLoading ? "..." : accountMode === "signup" ? (rtl ? "إنشاء الحساب" : "Create account") : (rtl ? "دخول" : "Sign in")}</button>
               </form>
             )}
