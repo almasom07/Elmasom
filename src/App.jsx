@@ -1900,9 +1900,9 @@ function App() {
               <img className="quick-view-main-image" src={getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[quickViewImage] || getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[0] || showcase} alt={getProductName(quickViewProduct)} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }}/>
               {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length > 1 && <>
                 <div className="quick-view-gallery-controls">
-                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+4)%5)} aria-label={rtl ? "الصورة السابقة" : "Previous image"}>‹</button>
-                  <span>{quickViewImage+1} / 5</span>
-                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+1)%5)} aria-label={rtl ? "الصورة التالية" : "Next image"}>›</button>
+                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length-1)%getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length)} aria-label={rtl ? "الصورة السابقة" : "Previous image"}>‹</button>
+                  <span>{Math.min(quickViewImage+1,getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length)} / {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length}</span>
+                  <button type="button" onClick={()=>setQuickViewImage(i=>(i+1)%getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length)} aria-label={rtl ? "الصورة التالية" : "Next image"}>›</button>
                 </div>
                 <div className="quick-view-thumbs">{getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).slice(0,5).map((url,index)=><button type="button" key={url+index} className={quickViewImage===index?"active":""} onClick={()=>setQuickViewImage(index)}><img src={url} alt={rtl ? `صورة ${index+1}` : `Product image ${index+1}`} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src=showcase;}}/></button>)}</div>
               </>}
@@ -2337,5 +2337,3 @@ function App() {
     </div>
   );
 }
-
-export default App;
