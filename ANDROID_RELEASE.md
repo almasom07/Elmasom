@@ -4,8 +4,9 @@
 - Android application ID: `com.elmasom.store`
 - Display name: `Elmasom`
 - Debug APK CI is available from `.github/workflows/native-build.yml`.
-- Signed release workflow: `.github/workflows/android-release.yml`.
-- The release workflow creates an Android App Bundle (AAB) and a signed APK. It is manual-only and requires signing secrets.
+- Signed release workflow is available from `.github/workflows/android-release.yml` on `main` and can build from `feature/native-app-foundation`.
+- The signed release workflow has already completed successfully once and produced `app-release.aab` and `app-release.apk` in the `elmasom-android-release-1.0.0` artifact.
+- The upload keystore and four GitHub Actions signing secrets have been configured by the owner. Never print, request, or commit their values.
 
 ## Required one-time signing setup
 Create and securely back up an Android upload keystore. Never commit the keystore or passwords to Git. Add these four repository Actions secrets before running the release workflow:
@@ -31,9 +32,25 @@ Keep at least two encrypted backups of the keystore and passwords in separate se
 - Provide a public account/data deletion route if account creation is enabled, and ensure the deletion process matches actual backend retention and legal requirements.
 - Review current Play Console testing and production-access requirements for the developer account before scheduling launch.
 
-## Not yet completed
+## Remaining pre-launch work
 - No Play Console developer account has been purchased or configured.
-- No upload keystore or signing secrets have been created/configured.
-- No signed AAB has been built yet.
-- No store listing or privacy policy has been published.
+- A signed AAB and signed APK have been built successfully; the owner installed and tested the release APK.
+- A new debug APK build including the premium Android welcome screen has passed CI; the owner still needs to install and visually test this newer build.
+- Store listing and privacy policy are drafts only and have not been published.
+- Play Console developer registration is intentionally deferred until the owner has the one-time registration fee.
 - No public release has been submitted.
+
+
+## Latest welcome-screen build
+- Commit: `06597f32730b13e56f860ddba84bfc5240b0bb93`
+- Storefront CI: passed.
+- Native Android debug build: passed.
+- Artifact: `elmasom-android-debug` from GitHub Actions run `49118605028`.
+- The welcome screen is shown on each fresh native app launch; pressing Start shopping enters the existing storefront. It does not appear on every internal navigation.
+- The owner must install this latest APK and confirm the welcome screen layout and language switch on a real device before we call the UI verified.
+
+## Owner confirmations still required
+- Confirm the business legal name and postal address for the privacy notice.
+- Approve real retention periods for orders, receipts, support messages and voice notes.
+- Confirm target age group and whether analytics, advertising or crash-reporting services are used.
+- Approve and test the account/data deletion process before Play submission.
