@@ -1154,9 +1154,21 @@ function App() {
     if (!supabase || !user?.id) return;
     setAccountOrdersLoading(true);
     try {
+      const { data: customer, error: customerError } = await supabase
+        .from("customers")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (customerError) throw customerError;
+      if (!customer?.id) {
+        setCustomerOrders([]);
+        setCustomerOrderItems({});
+        return;
+      }
       const { data: orders, error } = await supabase
         .from("orders")
         .select("id,order_number,status,total_usd,currency,created_at,delivery_fee_usd,delivery_city,discount_usd,coupon_code")
+        .eq("customer_id", customer.id)
         .order("created_at", { ascending: false })
         .limit(30);
       if (error) throw error;
