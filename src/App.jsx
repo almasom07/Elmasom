@@ -315,6 +315,7 @@ function App() {
   const [restockMessage, setRestockMessage] = useState("");
   const [requestId, setRequestId] = useState(null);
   const [orderResult, setOrderResult] = useState(null);
+  const [postOrderChoice, setPostOrderChoice] = useState(true);
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptUploading, setReceiptUploading] = useState(false);
   const [receiptMessage, setReceiptMessage] = useState("");
@@ -1038,7 +1039,8 @@ function App() {
         throw new Error(data?.error || t.genericError);
       }
 
-      setOrderResult({ ...data, payment_method: form.payment_method, customer_phone: form.customer_phone.trim() });
+      setOrderResult({ ...data, payment_method: form.payment_method, customer_phone: form.customer_phone.trim(), customer_name: form.customer_name.trim(), customer_email: form.customer_email.trim() });
+      setPostOrderChoice(true);
       setCart([]);
       setRequestId(null);
       setCheckoutForm(initialForm);
@@ -2383,6 +2385,24 @@ function App() {
                 <h3>{t.success}</h3>
                 <div className="order-reference-save"><span>{rtl ? "احفظ رقمك المرجعي لمتابعة الطلب" : "Save your reference to track this order"}</span><strong dir="ltr">{formatOrderReference(orderResult.order_number)}</strong><button type="button" className="icon-btn" onClick={() => { const ref = formatOrderReference(orderResult.order_number); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(ref).then(() => setReceiptMessage(rtl ? "تم نسخ الرقم المرجعي." : "Reference copied.")); }}>{rtl ? "نسخ الرقم المرجعي" : "Copy reference"}</button><button type="button" className="icon-btn" onClick={() => { setTrackingNumber(formatOrderReference(orderResult.order_number)); setTrackingPhone(orderResult.customer_phone || ""); setCheckoutOpen(false); setBagOpen(false); setTimeout(() => document.getElementById("track-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100); }}>{rtl ? "تتبع حالة الطلب الآن" : "Track this order now"}</button></div>
                 <p className="small-note">{rtl ? "احتفظ بهذا الرقم، واستخدمه مع رقم الهاتف الذي أدخلته عند الشراء لتتبع حالة طلبك." : "Keep this reference. Use it with the phone number entered at checkout to track your order."}</p>
+                {!accountUser && postOrderChoice && (
+                  <section className="post-order-account-choice">
+                    <h3>{rtl ? "كيف تود المتابعة؟" : "How would you like to continue?"}</h3>
+                    <p>{rtl ? "يمكنك إنشاء حساب اختياري لحفظ طلباتك القادمة ومتابعتها بسهولة، أو مواصلة التسوق كزائر. طلبك الحالي محفوظ ويمكنك تتبعه بالرقم المرجعي أعلاه." : "Create an optional account to keep track of future orders, or continue as a guest. Your current order is saved and can be tracked using the reference above."}</p>
+                    <button type="button" className="gold-btn full" onClick={() => {
+                      setAccountMode("signup");
+                      setAccountName(orderResult.customer_name || "");
+                      setAccountEmail(orderResult.customer_email || "");
+                      setAccountPassword("");
+                      setAccountError("");
+                      setAccountNotice("");
+                      setPostOrderChoice(false);
+                      setCheckoutOpen(false);
+                      setAccountOpen(true);
+                    }}>{rtl ? "إنشاء حساب" : "Create an account"}</button>
+                    <button type="button" className="icon-btn full" onClick={() => setPostOrderChoice(false)}>{rtl ? "المتابعة كزائر" : "Continue as guest"}</button>
+                  </section>
+                )}
                 <p>{t.subtotal}: <strong>{money(orderResult.subtotal_usd)}</strong></p>
                 {Number(orderResult.discount_usd) > 0 && <p>{rtl ? "الخصم المطبق" : "Discount applied"} ({orderResult.coupon_code}): <strong>−{money(orderResult.discount_usd)}</strong></p>}
                 <p>{rtl ? "الإجمالي بعد الخصم" : "Total after discount"}: <strong>{money(orderResult.total_usd ?? orderResult.subtotal_usd)}</strong></p>
