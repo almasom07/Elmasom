@@ -1446,7 +1446,7 @@ function App() {
       }
       if (!data?.ok) throw new Error(data?.error || (rtl ? "لم يكتمل حذف الحساب." : "Account deletion was not completed."));
 
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       setAccountUser(null);
       setCustomerOrders([]);
       setCustomerOrderItems({});
