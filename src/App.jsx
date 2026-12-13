@@ -606,6 +606,11 @@ function App() {
     async function syncAdminSession(session) {
       if (!session?.user) {
         if (!alive) return;
+        try {
+          const guestIds = JSON.parse(window.localStorage.getItem("elmasom-favorites") || "[]")
+            .filter(id => typeof id === "string");
+          setFavoriteIds(guestIds);
+        } catch { setFavoriteIds([]); }
         setAccountUser(null);
         setCustomerOrders([]);
         setCustomerOrderItems({});
