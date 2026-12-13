@@ -2145,3 +2145,122 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
 .admin-coupon-list article span,.admin-coupon-list article small,.restock-admin-row span,.restock-admin-row small{display:block;font-size:12px;opacity:.8;margin-top:3px;overflow-wrap:anywhere}
 .restock-admin-row{display:grid;grid-template-columns:1fr;gap:3px}
 @media(max-width:600px){.coupon-actions,.restock-subscribe-box form{flex-wrap:wrap}.restock-subscribe-box form input,.restock-subscribe-box form button{width:100%}.admin-coupon-list article{align-items:flex-start}.admin-coupon-list article button{flex-shrink:0}}
+
+
+/* Customer account and private order history */
+.account-drawer {
+  width: min(560px, 100%);
+}
+.account-content {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 18px;
+}
+.account-welcome {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid rgba(201, 164, 91, .28);
+  border-radius: 14px;
+  background: rgba(201, 164, 91, .06);
+  overflow-wrap: anywhere;
+}
+.account-welcome > strong {
+  color: var(--gold, #c9a45b);
+  font-size: 1.08rem;
+}
+.account-welcome > span {
+  color: var(--muted, #aaa);
+  font-size: .9rem;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}
+.account-content > h3 {
+  margin: 4px 0 0;
+}
+.account-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid rgba(201, 164, 91, .25);
+  border-radius: 12px;
+}
+.account-mode-switch button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.account-mode-switch button.active {
+  background: rgba(201, 164, 91, .18);
+  color: var(--gold, #c9a45b);
+  font-weight: 700;
+}
+.account-order-card {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid rgba(201, 164, 91, .24);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .025);
+  min-width: 0;
+}
+.account-order-head,
+.account-order-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-order-head strong {
+  color: var(--gold, #c9a45b);
+}
+.account-order-head span {
+  font-size: .88rem;
+  font-weight: 700;
+}
+.account-order-card > small {
+  color: var(--muted, #aaa);
+  overflow-wrap: anywhere;
+}
+.account-order-items {
+  display: grid;
+  gap: 5px;
+  border-block: 1px solid rgba(255, 255, 255, .08);
+  padding: 8px 0;
+}
+.account-order-items p {
+  margin: 0;
+  font-size: .88rem;
+  overflow-wrap: anywhere;
+}
+.account-order-total strong {
+  color: var(--gold, #c9a45b);
+  direction: ltr;
+}
+.account-auth-form .small-note {
+  line-height: 1.7;
+}
+@media (max-width: 560px) {
+  .account-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .account-actions .icon-btn {
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: .8rem;
+  }
+  .account-order-total {
+    align-items: flex-start;
+  }
+}
