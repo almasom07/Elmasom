@@ -872,6 +872,28 @@ select option {
   color: #91c58f;
 }
 
+.post-order-account-choice {
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid rgba(201, 164, 92, .35);
+  border-radius: 14px;
+  background: rgba(201, 164, 92, .06);
+  text-align: center;
+}
+.post-order-account-choice h3 {
+  margin: 0;
+  color: var(--gold-light);
+  font-size: 17px;
+}
+.post-order-account-choice p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.post-order-account-choice .icon-btn {
+  justify-content: center;
+}
 .success-panel h3 {
   margin: 5px 0;
   color: var(--gold-light);
