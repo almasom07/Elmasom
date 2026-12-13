@@ -897,6 +897,10 @@ function App() {
 
   async function toggleFavorite(productId) {
     const alreadySaved = favoriteIds.includes(productId);
+    if (accountUser?.id && favoritesSyncUserRef.current !== accountUser.id) {
+      setFavoritesSyncError(rtl ? "انتظر اكتمال مزامنة المفضلة ثم حاول مرة أخرى." : "Please wait for favorites to finish syncing, then try again.");
+      return;
+    }
     if (accountUser?.id && supabase && favoritesSyncUserRef.current === accountUser.id) {
       try {
         const result = alreadySaved
@@ -2691,7 +2695,8 @@ function App() {
                   </div>
                   {favoritesSyncLoading && <p className="small-note">{rtl ? "جارٍ مزامنة المفضلة..." : "Syncing favorites..."}</p>}
                   {favoritesSyncError && <p className="notice error-notice">{favoritesSyncError}</p>}
-                  {!favoritesSyncLoading && favoriteProducts.length === 0 && <p className="notice">{rtl ? "لم تضف أي منتجات للمفضلة بعد." : "You have not saved any favorites yet."}</p>}
+                  {loading && <p className="small-note">{rtl ? "جارٍ تحميل المنتجات المحفوظة..." : "Loading saved products..."}</p>}
+                  {!loading && !favoritesSyncLoading && favoriteProducts.length === 0 && <p className="notice">{rtl ? "لم تضف أي منتجات للمفضلة بعد." : "You have not saved any favorites yet."}</p>}
                   <div className="account-favorites-list">
                     {favoriteProducts.map(product => (
                       <article className="account-favorite-item" key={product.id}>
