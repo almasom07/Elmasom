@@ -1,16 +1,21 @@
 name: Android Release Build
 
 on:
+  push:
+    branches:
+      - feature/native-app-foundation
+    paths:
+      - ".github/workflows/android-release.yml"
   workflow_dispatch:
     inputs:
       version_code:
         description: "Android versionCode (must be greater than the previous Play release)"
         required: true
-        default: "1"
+        default: "3"
       version_name:
         description: "Customer-facing version name"
         required: true
-        default: "1.0.0"
+        default: "1.0.2"
 
 permissions:
   contents: read
@@ -103,8 +108,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          VERSION_CODE: ${{ inputs.version_code }}
-          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code || '3' }}
+          VERSION_NAME: ${{ inputs.version_name || '1.0.2' }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/elmasom-upload-key.jks"
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/elmasom-upload-key.jks"
