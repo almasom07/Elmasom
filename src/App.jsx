@@ -1425,7 +1425,7 @@ function App() {
     if (!accountUser?.email || adminAllowed) return;
     const subject = encodeURIComponent("Elmasom account deletion request");
     const body = encodeURIComponent(
-      `Please delete my Elmasom customer account and associated personal data.\\n\\nRegistered account email: ${accountUser.email}\\n\\nI understand that limited order or transaction records may be retained where legally or legitimately required.`
+      `Please delete my Elmasom customer account and associated personal data.\n\nRegistered account email: ${accountUser.email}\n\nI understand that limited order or transaction records may be retained where legally or legitimately required.`
     );
     window.location.href = `mailto:almasomkine@gmail.com?subject=${subject}&body=${body}`;
   }
