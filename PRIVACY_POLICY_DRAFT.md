@@ -1,6 +1,6 @@
 # Elmasom — Privacy Policy (publication draft)
 
-> Draft for review. Do not publish until the business owner confirms the retention periods, legal business identity/address, account deletion process, and all service providers actually used.
+> Draft for review. Do not publish until all service providers, data flows, processing locations, legal identity details and deletion behavior have been verified against the production release.
 
 **Last updated:** 13 December 2026
 
@@ -37,7 +37,7 @@ Creating a customer account is optional for placing an order where guest checkou
 
 Information may be processed by service providers that host or operate parts of the store, including Supabase for database, authentication, file storage and server-side functions; Vercel for website hosting and delivery; and Google Apps Script / Gmail for transactional order and status email notifications. Information may also be shared when necessary to fulfil an order, coordinate delivery, respond to a support request, protect the service, or comply with a lawful request. The business owner must verify the exact information sent to each provider and their current processing locations before publication.
 
-We do not sell personal information to advertisers.
+Elmasom does not display advertising and does not use advertising networks to serve ads. We do not sell personal information to advertisers.
 
 ## 5. Payment information
 
@@ -47,21 +47,19 @@ The store displays supported payment instructions and may collect a receipt that
 
 We use access controls and security measures intended to protect customer information. No internet transmission or storage system can be guaranteed to be completely secure.
 
-Information is retained for as long as needed to provide the service, manage orders and disputes, maintain security, and meet applicable legal or accounting obligations. **The business owner must specify and approve actual retention periods before publication.**
+Account profile data and favorites are retained while the account is active. When an eligible account deletion is completed, authentication credentials and favorites are deleted, and personal contact and delivery details are removed or anonymized on completed or cancelled orders. Product, quantity, amount, payment and order-status records, and payment evidence where necessary, may be retained in minimized or anonymized form for transaction evidence, accounting, disputes, security or legal obligations. These records are kept only for as long as the relevant purpose requires and then deleted or further anonymized.
 
 ## 7. Your choices and requests
 
-You may contact us to request access to, correction of, or deletion of account-related personal information. Some order, payment, security or transaction records may need to be retained where required for legitimate business, dispute-resolution or legal purposes.
+You can request account deletion from the account area inside the app after signing in, or use the public deletion-request page at https://elmasom.vercel.app/delete-account.html. In-app requests are authenticated. Email requests are verified before processing. Accounts with orders still being processed cannot be deleted until all such orders are delivered or cancelled. When deletion is eligible, authentication credentials and favorites are deleted, and personal contact and delivery details are anonymized on completed or cancelled orders. Limited transaction records may remain where necessary for accounting, transaction evidence, disputes, security or legal obligations.
 
-**Before publication, implement and test a reliable account/data deletion process, including how requests are verified, what is deleted, what must be retained, and how completion is communicated.**
+## 8. Age restriction
 
-## 8. Children
-
-The store is not intended to knowingly collect personal information from children without any consent required by applicable law. The business owner must confirm the intended audience and applicable age requirements before publication.
+Elmasom is intended for adults aged 18 and over. The service is not directed to children under 18.
 
 ## 9. International processing
 
-Service providers may process or store information in countries other than the country where you are located. The business owner should confirm the providers' current processing locations and any applicable cross-border transfer requirements.
+Elmasom is operated from Juba, South Sudan. Service providers may process or store information in other countries, depending on their infrastructure and service configuration.
 
 ## 10. Changes to this notice
 
@@ -75,15 +73,16 @@ For privacy questions or requests, contact:
 - Phone / WhatsApp: +211981053572
 - Website: https://elmasom.vercel.app/
 
-**Business legal name and postal address:** [OWNER MUST CONFIRM BEFORE PUBLICATION]
+**Operator:** Elmasom Alsadig Ibrahim (individual store operator; no separate registered company is claimed in this notice).  
+**Business location:** Juba, South Sudan.
 
 ---
 
 ## Owner publication checklist — remove this section from the public policy
-- [ ] Confirm the legal business/operator name and address.
-- [ ] Confirm whether analytics, advertising SDKs, crash reporting, push notifications or any additional SDKs are used.
-- [ ] Confirm actual data retention periods for accounts, orders, receipts, support messages and voice notes.
-- [ ] Implement and test account deletion and data deletion request handling.
-- [ ] Confirm Supabase and Vercel processing locations and current contractual terms.
-- [ ] Confirm age/target-audience policy and applicable local legal requirements.
+- [ ] Verify all analytics, crash-reporting, push-notification and third-party SDK data flows in the final Android bundle.
+- [ ] Confirm actual retention periods for payment evidence, support messages, voice notes and provider logs.
+- [ ] Test deletion end-to-end with a dedicated test account that has no live customer orders.
+- [ ] Verify Supabase, Vercel and Google processing locations and applicable contractual terms.
+- [ ] Verify age/target-audience settings and applicable local legal requirements.
+- [ ] Deploy and browser-test the public deletion page and privacy policy before Play submission.
 - [ ] Publish this reviewed policy at a stable HTTPS URL and use the same URL in the app and Play Console.
