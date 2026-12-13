@@ -1421,14 +1421,42 @@ function App() {
     }
   }
 
-  function requestAccountDeletion() {
-    // Requests are verified and processed by store support; never delete customer records from the public client.
-    if (!accountUser?.email || adminAllowed) return;
-    const subject = encodeURIComponent("Elmasom account deletion request");
-    const body = encodeURIComponent(
-      `Please delete my Elmasom customer account and associated personal data.\n\nRegistered account email: ${accountUser.email}\n\nI understand that limited order or transaction records may be retained where legally or legitimately required.`
-    );
-    window.location.href = `mailto:almasomkine@gmail.com?subject=${subject}&body=${body}`;
+  async function requestAccountDeletion() {
+    if (!supabase || !accountUser?.email || adminAllowed || accountLoading) return;
+    const confirmed = window.confirm(rtl
+      ? "هل أنت متأكد من حذف حسابك؟ سيتم حذف تسجيل الدخول والمفضلة وإخفاء بياناتك الشخصية من الطلبات المكتملة أو الملغاة. لا يمكن التراجع عن هذا الإجراء."
+      : "Delete your Elmasom account? Your sign-in and favorites will be removed, and your personal details will be anonymized on completed or cancelled orders. This cannot be undone.");
+    if (!confirmed) return;
+
+    setAccountLoading(true);
+    setAccountError("");
+    setAccountNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-customer-account", { body: {} });
+      if (error) {
+        let message = error.message || (rtl ? "تعذر حذف الحساب." : "Account deletion failed.");
+        try {
+          const response = error.context;
+          if (response && typeof response.json === "function") {
+            const payload = await response.json();
+            if (typeof payload?.error === "string") message = payload.error;
+          }
+        } catch { /* Keep the safe fallback message. */ }
+        throw new Error(message);
+      }
+      if (!data?.ok) throw new Error(data?.error || (rtl ? "لم يكتمل حذف الحساب." : "Account deletion was not completed."));
+
+      await supabase.auth.signOut();
+      setAccountUser(null);
+      setCustomerOrders([]);
+      setCustomerOrderItems({});
+      setAccountOpen(false);
+      window.alert(rtl ? "تم حذف حسابك بنجاح." : "Your Elmasom account has been deleted.");
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر حذف الحساب. يرجى التواصل مع الدعم." : "Could not delete your account. Please contact support."));
+    } finally {
+      setAccountLoading(false);
+    }
   }
 
   async function adminLogin(e) {
