@@ -1152,6 +1152,7 @@ function App() {
 
   async function loadCustomerOrders(user = accountUser) {
     if (!supabase || !user?.id) return;
+    setAccountError("");
     setAccountOrdersLoading(true);
     try {
       const { data: customer, error: customerError } = await supabase
