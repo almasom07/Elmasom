@@ -474,8 +474,14 @@ function App() {
   function getProductImages(product, color) {
     const colorImages = product?.color_images && typeof product.color_images === "object" ? product.color_images : {};
     const selected = color ? colorImages[color] : null;
-    if (Array.isArray(selected) && selected.length) return selected;
-    return Array.isArray(product?.image_urls) ? product.image_urls : [];
+    const normalizeGallery = value => {
+      if (Array.isArray(value)) return value.filter(item => typeof item === "string" && /^https?:\/\//i.test(item));
+      if (typeof value === "string" && /^https?:\/\//i.test(value)) return [value];
+      return [];
+    };
+    const selectedGallery = normalizeGallery(selected);
+    if (selectedGallery.length) return selectedGallery;
+    return normalizeGallery(product?.image_urls);
   }
 
   useEffect(() => {
