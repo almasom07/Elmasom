@@ -1420,6 +1420,15 @@ function App() {
     }
   }
 
+  function requestAccountDeletion() {
+    if (!accountUser?.email || adminAllowed) return;
+    const subject = encodeURIComponent("Elmasom account deletion request");
+    const body = encodeURIComponent(
+      `Please delete my Elmasom customer account and associated personal data.\\n\\nRegistered account email: ${accountUser.email}\\n\\nI understand that limited order or transaction records may be retained where legally or legitimately required.`
+    );
+    window.location.href = `mailto:almasomkine@gmail.com?subject=${subject}&body=${body}`;
+  }
+
   async function adminLogin(e) {
     e.preventDefault();
     if (!supabase) return;
@@ -2721,6 +2730,7 @@ function App() {
                   <div className="account-actions">
                     <button type="button" className="icon-btn" onClick={() => loadCustomerOrders()} disabled={accountOrdersLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh orders"}</button>
                     <button type="button" className="icon-btn" onClick={accountLogout} disabled={accountLoading}><LogOut size={15}/>{rtl ? "تسجيل الخروج" : "Sign out"}</button>
+                    {!adminAllowed && <button type="button" className="icon-btn" onClick={requestAccountDeletion}><Trash2 size={15}/>{rtl ? "طلب حذف الحساب" : "Request account deletion"}</button>}
                   </div>
                 </div>
                 <section className="account-favorites">
