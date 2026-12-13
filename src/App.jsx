@@ -1357,7 +1357,7 @@ function App() {
         : await supabase.from("products").insert(payload).select().single();
       if (result.error) throw result.error;
       let restockNotice = "";
-      if (existing && Number(existing.stock) <= 0 && Number(result.data.stock) > 0 && result.data.is_active === true) {
+      if (existing && Number(result.data.stock) > 0 && result.data.is_active === true) {
         try {
           const { data: notificationResult, error: notificationError } = await supabase.functions.invoke("notify-product-restock", {
             body: { product_id: result.data.id }
@@ -2402,7 +2402,7 @@ function App() {
                 </section>
                 <section className="admin-audit-panel restock-admin-panel">
                   <div className="admin-panel-heading"><h3>{rtl ? "طلبات إشعار توفر المنتجات" : "Restock notification requests"}</h3><span>{adminRestockSubscriptions.length}</span></div>
-                  <p className="small-note">{rtl ? "هذه عناوين العملاء الذين طلبوا معرفة عودة المنتج. تُحفظ الطلبات بأمان ولا تُرسل رسائل تلقائية قبل ربط قالب حدث عودة المخزون بخدمة البريد." : "These are customers waiting for a product restock. Requests are stored securely; automatic email delivery requires the mail bridge to support a restock event."}</p>
+                  <p className="small-note">{rtl ? "هذه عناوين العملاء الذين طلبوا معرفة عودة المنتج. تُحفظ الطلبات بأمان ولا تُرسل رسائل تلقائية قبل ربط قالب حدث عودة المخزون بخدمة البريد." : "These customers are waiting for products to return to stock. Saving an active product with available stock sends the pending restock emails; saving again retries any requests still pending."}</p>
                   <div className="product-admin-actions"><button type="button" className="icon-btn" onClick={loadAdminRestockSubscriptions} disabled={restockAdminLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh requests"}</button><button type="button" className="icon-btn" onClick={copyRestockEmails} disabled={!adminRestockSubscriptions.length}>{rtl ? "نسخ عناوين البريد" : "Copy email list"}</button></div>
                   {adminRestockSubscriptions.map(row => <article className="restock-admin-row" key={row.id}><b>{row.product?.name || row.product_id}</b><span dir="ltr">{row.customer_email}</span><small>{row.product?.stock > 0 ? (rtl ? "المنتج عاد للمخزون — بانتظار الإشعار" : "Back in stock — awaiting notification") : (rtl ? "بانتظار عودة المخزون" : "Waiting for restock")}</small></article>)}
                 </section>
