@@ -6,7 +6,7 @@ import {
   ShoppingBag, Globe, Search, X, Plus, Minus, MessageCircle, Send, CreditCard,
   LockKeyhole, LogOut, RefreshCw, CheckCircle, XCircle,
   Shirt, Footprints, Watch, Baby, Store, Upload, Pencil, Trash2,
-  Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail
+  Headphones, ShieldCheck, Truck, Grid3X3, Flame, UserRound, Home, BadgeCheck, Heart, Facebook, Youtube, Mail, Menu, Settings, Package, Layers
 } from "lucide-react";
 
 const supabaseUrl = SUPABASE_URL;
@@ -261,6 +261,7 @@ const copy = {
 
 function App() {
   const [welcomeOpen, setWelcomeOpen] = useState(() => Capacitor.isNativePlatform());
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const [lang, setLang] = useState(() => {
     try { return window.localStorage.getItem("elmasom-language") === "en" ? "en" : "ar"; }
     catch { return "ar"; }
@@ -2275,12 +2276,43 @@ function App() {
           <Search size={21} />
         </label>
         <div className="actions">
+          <button className="icon-btn side-menu-trigger" type="button" onClick={() => setSideMenuOpen(true)} aria-label={rtl ? "فتح القائمة الجانبية" : "Open side menu"}><Menu size={20}/><span>{rtl ? "القائمة" : "Menu"}</span></button>
           <button className="icon-btn account-btn" onClick={() => { setAccountError(""); setAccountNotice(""); setAccountOpen(true); }}><UserRound size={19} /><span>{rtl ? "حسابي" : "Account"}</span></button>
           <button className="icon-btn favorites-header-btn" type="button" onClick={() => { setShowFavorites(true); setSelectedCategory("all"); setQuery(""); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-label={rtl ? "عرض المنتجات المفضلة" : "View favorite products"}><Heart size={19} /><span>{rtl ? "المفضلة" : "Saved"}</span><b>{favoriteIds.length}</b></button>
           <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}><ShoppingBag size={20} /><span>{cartCount}</span><b>{rtl ? "سلة التسوق" : "Cart"}</b></button>
           <button className="icon-btn admin-trigger" onClick={() => { setAdminError(""); setAdminOpen(true); }} title={adminText.login}><LockKeyhole size={17} /></button>
         </div>
       </header>
+      {sideMenuOpen && (
+        <div className="store-drawer-layer" dir={rtl ? "rtl" : "ltr"}>
+          <button className="store-drawer-backdrop" type="button" aria-label={rtl ? "إغلاق القائمة" : "Close menu"} onClick={() => setSideMenuOpen(false)} />
+          <aside className="store-drawer" role="dialog" aria-modal="true" aria-label={rtl ? "قائمة المتجر" : "Store menu"}>
+            <div className="store-drawer-head">
+              <div className="store-drawer-brand"><img src="/favicon.svg" alt="" /><span><strong>{rtl ? "المعصوم" : "ELMASOM"}</strong><small>{rtl ? "أناقة • جودة • ثقة" : "STYLE • QUALITY • TRUST"}</small></span></div>
+              <button type="button" className="store-drawer-close" onClick={() => setSideMenuOpen(false)} aria-label={rtl ? "إغلاق" : "Close"}><X size={19}/></button>
+            </div>
+            <div className="store-drawer-stats">
+              <div><Layers size={17}/><strong>{categories.length}</strong><small>{rtl ? "الأقسام" : "Categories"}</small></div>
+              <div><Package size={17}/><strong>{products.length}</strong><small>{rtl ? "المنتجات" : "Products"}</small></div>
+              <div><Heart size={17}/><strong>{favoriteIds.length}</strong><small>{rtl ? "المفضلة" : "Saved"}</small></div>
+            </div>
+            <div className="store-drawer-label">{rtl ? "التنقل السريع" : "QUICK LINKS"}</div>
+            <nav className="store-drawer-links">
+              <a href="#home" onClick={() => setSideMenuOpen(false)}><Home size={18}/>{rtl ? "الرئيسية" : "Home"}</a>
+              <a href="#shop" onClick={() => setSideMenuOpen(false)}><Grid3X3 size={18}/>{rtl ? "الأقسام والمنتجات" : "Categories & products"}<span>{categories.length}</span></a>
+              <a href="#track-order" onClick={() => setSideMenuOpen(false)}><Truck size={18}/>{rtl ? "تتبع الطلب" : "Track order"}</a>
+              <button type="button" onClick={() => { setSideMenuOpen(false); setSupportOpen(true); }}><Headphones size={18}/>{rtl ? "الدعم الفني" : "Customer support"}</button>
+              <a href="#about" onClick={() => setSideMenuOpen(false)}><UserRound size={18}/>{rtl ? "عن المتجر" : "About Elmasom"}</a>
+            </nav>
+            <div className="store-drawer-label"><Settings size={15}/>{rtl ? "إعدادات سريعة" : "QUICK SETTINGS"}</div>
+            <div className="store-drawer-settings">
+              <button type="button" onClick={() => setLang(current => current === "ar" ? "en" : "ar")}><span>{rtl ? "لغة التطبيق" : "App language"}</span><strong>{rtl ? "العربية" : "English"}</strong><Globe size={17}/></button>
+              <button type="button" onClick={() => setCurrency(current => current === "USD" ? "SSP" : "USD")}><span>{rtl ? "عملة العرض" : "Display currency"}</span><strong>{currency}</strong><Settings size={17}/></button>
+            </div>
+            <div className="store-drawer-foot"><span>ELMASOM STORE</span><small>{rtl ? "تجربة تسوق عصرية وآمنة" : "A refined and secure shopping experience"}</small></div>
+          </aside>
+        </div>
+      )}
       <nav className="main-nav">
         <a className="active" href="#home"><Home size={17} />{rtl ? "الرئيسية" : "Home"}</a>
         <a href="#shop"><Grid3X3 size={17} />{rtl ? "الأقسام" : "Categories"}</a>
