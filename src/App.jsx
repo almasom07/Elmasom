@@ -352,6 +352,9 @@ function App() {
 
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountUser, setAccountUser] = useState(null);
+  const favoritesSyncUserRef = useRef(null);
+  const [favoritesSyncLoading, setFavoritesSyncLoading] = useState(false);
+  const [favoritesSyncError, setFavoritesSyncError] = useState("");
   const [accountMode, setAccountMode] = useState("login");
   const [accountName, setAccountName] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
@@ -808,15 +811,102 @@ function App() {
   }, [adminAllowed]);
 
   useEffect(() => {
-    try { window.localStorage.setItem("elmasom-favorites", JSON.stringify(favoriteIds)); } catch {}
-  }, [favoriteIds]);
+    try {
+      if (accountUser?.id) {
+        if (favoritesSyncUserRef.current === accountUser.id) {
+          window.localStorage.setItem(`elmasom-favorites-${accountUser.id}`, JSON.stringify(favoriteIds));
+        }
+      } else {
+        window.localStorage.setItem("elmasom-favorites", JSON.stringify(favoriteIds));
+      }
+    } catch {}
+  }, [favoriteIds, accountUser?.id]);
+
+  useEffect(() => {
+    let active = true;
+    favoritesSyncUserRef.current = null;
+
+    if (!accountUser?.id || !supabase) {
+      setFavoritesSyncLoading(false);
+      if (!accountUser) {
+        try {
+          const guestIds = JSON.parse(window.localStorage.getItem("elmasom-favorites") || "[]")
+            .filter(id => typeof id === "string");
+          setFavoriteIds(guestIds);
+        } catch {}
+      }
+      return () => { active = false; };
+    }
+
+    async function syncFavorites() {
+      setFavoritesSyncLoading(true);
+      setFavoritesSyncError("");
+      try {
+        const { data, error } = await supabase
+          .from("customer_favorites")
+          .select("product_id")
+          .eq("user_id", accountUser.id);
+        if (error) throw error;
+
+        let guestIds = [];
+        let accountLocalIds = [];
+        try {
+          guestIds = JSON.parse(window.localStorage.getItem("elmasom-favorites") || "[]")
+            .filter(id => typeof id === "string");
+          accountLocalIds = JSON.parse(window.localStorage.getItem(`elmasom-favorites-${accountUser.id}`) || "[]")
+            .filter(id => typeof id === "string");
+        } catch {}
+
+        const cloudIds = (data || []).map(row => row.product_id).filter(Boolean);
+        const mergedIds = [...new Set([...cloudIds, ...accountLocalIds, ...guestIds])];
+
+        if (guestIds.length || accountLocalIds.length) {
+          const { error: saveError } = await supabase
+            .from("customer_favorites")
+            .upsert(mergedIds.map(product_id => ({ user_id: accountUser.id, product_id })), {
+              onConflict: "user_id,product_id",
+              ignoreDuplicates: true
+            });
+          if (saveError) throw saveError;
+        }
+
+        if (!active) return;
+        setFavoriteIds(mergedIds);
+        window.localStorage.setItem(`elmasom-favorites-${accountUser.id}`, JSON.stringify(mergedIds));
+        window.localStorage.setItem("elmasom-favorites", "[]");
+        favoritesSyncUserRef.current = accountUser.id;
+      } catch (err) {
+        if (active) setFavoritesSyncError(err.message || (rtl ? "تعذرت مزامنة المفضلة." : "Could not sync your favorites."));
+      } finally {
+        if (active) setFavoritesSyncLoading(false);
+      }
+    }
+
+    syncFavorites();
+    return () => { active = false; };
+  }, [accountUser?.id]);
 
   useEffect(() => {
     try { window.localStorage.setItem("elmasom-recent-products", JSON.stringify(recentProductIds)); } catch {}
   }, [recentProductIds]);
 
-  function toggleFavorite(productId) {
-    setFavoriteIds(current => current.includes(productId)
+  async function toggleFavorite(productId) {
+    const alreadySaved = favoriteIds.includes(productId);
+    if (accountUser?.id && supabase && favoritesSyncUserRef.current === accountUser.id) {
+      try {
+        const result = alreadySaved
+          ? await supabase.from("customer_favorites").delete().eq("user_id", accountUser.id).eq("product_id", productId)
+          : await supabase.from("customer_favorites").upsert(
+              { user_id: accountUser.id, product_id: productId },
+              { onConflict: "user_id,product_id" }
+            );
+        if (result.error) throw result.error;
+      } catch (err) {
+        setFavoritesSyncError(err.message || (rtl ? "تعذر تحديث المفضلة." : "Could not update favorites."));
+        return;
+      }
+    }
+    setFavoriteIds(current => alreadySaved
       ? current.filter(id => id !== productId)
       : [...current, productId]);
   }
@@ -826,6 +916,9 @@ function App() {
   }
 
   const recentProducts = recentProductIds
+    .map(id => products.find(product => product.id === id))
+    .filter(Boolean);
+  const favoriteProducts = favoriteIds
     .map(id => products.find(product => product.id === id))
     .filter(Boolean);
 
@@ -2129,6 +2222,7 @@ function App() {
         </label>
         <div className="actions">
           <button className="icon-btn account-btn" onClick={() => { setAccountError(""); setAccountNotice(""); setAccountOpen(true); }}><UserRound size={19} /><span>{rtl ? "حسابي" : "Account"}</span></button>
+          <button className="icon-btn favorites-header-btn" type="button" onClick={() => { setShowFavorites(true); setSelectedCategory("all"); setQuery(""); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} aria-label={rtl ? "عرض المنتجات المفضلة" : "View favorite products"}><Heart size={19} /><span>{rtl ? "المفضلة" : "Saved"}</span><b>{favoriteIds.length}</b></button>
           <button className="icon-btn bag-btn" onClick={() => setBagOpen(true)}><ShoppingBag size={20} /><span>{cartCount}</span><b>{rtl ? "سلة التسوق" : "Cart"}</b></button>
           <button className="icon-btn admin-trigger" onClick={() => { setAdminError(""); setAdminOpen(true); }} title={adminText.login}><LockKeyhole size={17} /></button>
         </div>
@@ -2585,6 +2679,28 @@ function App() {
                     <button type="button" className="icon-btn" onClick={accountLogout} disabled={accountLoading}><LogOut size={15}/>{rtl ? "تسجيل الخروج" : "Sign out"}</button>
                   </div>
                 </div>
+                <section className="account-favorites">
+                  <div className="account-favorites-heading">
+                    <h3><Heart size={18} />{rtl ? "منتجاتي المفضلة" : "My favorites"}</h3>
+                    <span>{favoriteProducts.length}</span>
+                  </div>
+                  {favoritesSyncLoading && <p className="small-note">{rtl ? "جارٍ مزامنة المفضلة..." : "Syncing favorites..."}</p>}
+                  {favoritesSyncError && <p className="notice error-notice">{favoritesSyncError}</p>}
+                  {!favoritesSyncLoading && favoriteProducts.length === 0 && <p className="notice">{rtl ? "لم تضف أي منتجات للمفضلة بعد." : "You have not saved any favorites yet."}</p>}
+                  <div className="account-favorites-list">
+                    {favoriteProducts.map(product => (
+                      <article className="account-favorite-item" key={product.id}>
+                        <img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt={getProductName(product)} loading="lazy" />
+                        <div className="account-favorite-details">
+                          <strong>{getProductName(product)}</strong>
+                          <span>{money(product.price_usd)}</span>
+                        </div>
+                        <button type="button" className="icon-btn" onClick={() => { setAccountOpen(false); setShowFavorites(true); setSelectedCategory("all"); setQuery(""); setQuickViewProduct(product); setQuickViewImage(0); }} aria-label={rtl ? "عرض المنتج" : "View product"}><Search size={15}/></button>
+                        <button type="button" className="icon-btn account-favorite-remove" onClick={() => toggleFavorite(product.id)} aria-label={rtl ? "إزالة من المفضلة" : "Remove from favorites"}><Heart size={16} fill="currentColor"/></button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
                 <h3>{rtl ? "سجل طلباتي" : "My order history"}</h3>
                 {accountOrdersLoading && <p className="notice">{rtl ? "جارٍ تحميل طلباتك..." : "Loading your orders..."}</p>}
                 {!accountOrdersLoading && !customerOrders.length && <p className="notice">{rtl ? "لا توجد طلبات مرتبطة بهذا الحساب بعد. يمكنك التسوق كضيف أو بحسابك." : "No orders are linked to this account yet. You can shop as a guest or while signed in."}</p>}
