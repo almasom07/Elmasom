@@ -604,7 +604,11 @@ function App() {
       }
 
       setAccountUser(session.user);
-      setCheckoutForm(current => current.customer_email ? current : { ...current, customer_email: session.user.email || "" });
+      setCheckoutForm(current => ({
+        ...current,
+        customer_name: current.customer_name || session.user.user_metadata?.full_name || "",
+        customer_email: current.customer_email || session.user.email || ""
+      }));
       try {
         const { data: allowed, error: roleError } = await supabase.rpc("is_admin");
         if (roleError) throw roleError;
