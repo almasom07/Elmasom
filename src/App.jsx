@@ -571,13 +571,22 @@ function App() {
       const { data, error } = await supabase.rpc("support_admin_list");
       if (!active) return;
       if (error) {
-        setAdminSupportError(error.message || "تعذر تحميل صندوق الدعم");
+        const authExpired = error.code === "42501" || error.status === 401 || /permission denied|jwt|not authenticated/i.test(error.message || "");
+        if (authExpired) {
+          setAdminAllowed(false);
+          setAdminUser(null);
+          setAdminSupportList([]);
+          setAdminSupportSelected(null);
+          setAdminError(rtl ? "انتهت جلسة الإدارة. سجّل الدخول مرة أخرى لفتح صندوق الدعم." : "Your admin session expired. Please sign in again to open the support inbox.");
+        } else {
+          setAdminSupportError(error.message || "تعذر تحميل صندوق الدعم");
+        }
         return;
       }
       const chats = Array.isArray(data) ? data : [];
       setAdminSupportError("");
       setAdminSupportList(chats);
-      setAdminSupportSelected(current => current || chats[0]?.id || null);
+      setAdminSupportSelected(current => chats.some(chat => chat.id === current) ? current : (chats[0]?.id || null));
     };
     load();
     const timer = window.setInterval(load, 5000);
@@ -591,7 +600,16 @@ function App() {
       const { data, error } = await supabase.rpc("support_get_messages", { p_conversation_id: adminSupportSelected, p_client_token: null });
       if (!active) return;
       if (error) {
-        setAdminSupportError(error.message || "تعذر تحميل رسائل المحادثة");
+        const authExpired = error.code === "42501" || error.status === 401 || /permission denied|jwt|not authenticated/i.test(error.message || "");
+        if (authExpired) {
+          setAdminAllowed(false);
+          setAdminUser(null);
+          setAdminSupportList([]);
+          setAdminSupportSelected(null);
+          setAdminError(rtl ? "انتهت جلسة الإدارة. سجّل الدخول مرة أخرى لفتح صندوق الدعم." : "Your admin session expired. Please sign in again to open the support inbox.");
+        } else {
+          setAdminSupportError(error.message || "تعذر تحميل رسائل المحادثة");
+        }
         return;
       }
       setAdminSupportError("");
