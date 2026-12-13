@@ -2,7 +2,6 @@
   "appId": "com.elmasom.store",
   "appName": "Elmasom",
   "webDir": "dist",
-  "backgroundColor": "#10100f",
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 2500,
@@ -11,7 +10,7 @@
       "showSpinner": false
     },
     "StatusBar": {
-      "style": "LIGHT",
+      "style": "DARK",
       "backgroundColor": "#10100f",
       "overlaysWebView": false
     },
