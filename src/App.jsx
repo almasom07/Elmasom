@@ -1421,6 +1421,7 @@ function App() {
   }
 
   function requestAccountDeletion() {
+    // Requests are verified and processed by store support; never delete customer records from the public client.
     if (!accountUser?.email || adminAllowed) return;
     const subject = encodeURIComponent("Elmasom account deletion request");
     const body = encodeURIComponent(
