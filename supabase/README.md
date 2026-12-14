@@ -4,7 +4,7 @@ This repository is connected to Supabase project `ncpuhzhitamycnfsvosh`.
 
 ## Current production state
 
-The production database reports 44 applied migration records. The repository currently contains only these SQL migration files:
+The production database reports 46 applied migration records. The repository currently contains only these SQL migration files:
 
 - `20261214061000_admin_delete_customer_reviews.sql`
 - `20261214074502_split_public_and_authenticated_exchange_rate_policies.sql`
