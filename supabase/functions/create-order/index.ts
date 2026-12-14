@@ -50,10 +50,10 @@ async function rpc<T>(url: string, apiKey: string, fn: string, args: unknown): P
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    if (origin !== allowedOrigin) return new Response(null, { status: 403 });
+    
     return new Response("ok", { headers: corsHeaders });
   }
-  if (origin !== allowedOrigin) return jsonResponse({ error: "Origin not allowed." }, 403);
+  
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
   // The public storefront uses a publishable/legacy anon API key, not a user JWT.
@@ -121,7 +121,55 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Invalid order details." }, 400);
     }
 
-    const result = await rpc<unknown>(supabaseUrl, secretKey, "create_order_atomic", { p_payload: payload });
+    // Optional customer accounts: derive the customer id from a verified Supabase access token.
+    // Never trust a customer_id supplied in the checkout JSON.
+    const trustedPayload = payload as Record<string, unknown>;
+    delete trustedPayload.customer_id;
+    delete trustedPayload.auth_user_id;
+    const authorization = req.headers.get("authorization") || "";
+    if (authorization) {
+      if (!authorization.startsWith("Bearer ")) {
+        return jsonResponse({ error: "Invalid customer session." }, 401);
+      }
+      const bearerToken = authorization.slice(7).trim();
+      // Some Supabase client configurations send the public API key as the default
+      // bearer for anonymous requests. Treat that as guest checkout, not a user session.
+      if (bearerToken && bearerToken !== suppliedApiKey) {
+        const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+          headers: { apikey: suppliedApiKey, Authorization: authorization },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!authResponse.ok) {
+          return jsonResponse({ error: "Customer session expired. Please sign in again or continue as a guest." }, 401);
+        }
+        const authUser = await authResponse.json().catch(() => null);
+        const verifiedUserId = typeof authUser?.id === "string" ? authUser.id : "";
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(verifiedUserId)) {
+          return jsonResponse({ error: "Could not verify customer account." }, 401);
+        }
+        // Administrator sessions are not customer accounts. Keep admin test orders as guest orders.
+        const roleResponse = await fetch(
+          `${supabaseUrl}/rest/v1/user_roles?select=role&user_id=eq.${encodeURIComponent(verifiedUserId)}&role=eq.admin`,
+          {
+            headers: {
+              apikey: secretKey,
+              Authorization: `Bearer ${secretKey}`,
+              Accept: "application/json",
+            },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+        if (!roleResponse.ok) {
+          console.error("Could not verify customer role before checkout:", roleResponse.status);
+          return jsonResponse({ error: "Checkout is temporarily unavailable. Please try again." }, 503);
+        }
+        const roleRows = await roleResponse.json().catch(() => []);
+        const isAdministrator = Array.isArray(roleRows) && roleRows.some((row) => row?.role === "admin");
+        if (!isAdministrator) trustedPayload.auth_user_id = verifiedUserId;
+      }
+    }
+
+    const result = await rpc<unknown>(supabaseUrl, secretKey, "create_order_atomic", { p_payload: trustedPayload });
     if (result.error) {
       console.warn("Order creation rejected:", result.error);
       const message = result.error.includes("valid customer and delivery details")
@@ -136,6 +184,53 @@ Deno.serve(async (req: Request) => {
                 ? "أحد المنتجات لم يعد متاحاً. حدّث الصفحة ثم حاول مرة أخرى."
                 : result.error;
       return jsonResponse({ success: false, error: message }, 200);
+    }
+    const orderPayload = payload as Record<string, unknown>;
+    // Best-effort order email: mail failure must never undo a committed order.
+    const orderResult = result.data as Record<string, unknown> | null;
+    if (orderResult && orderResult.success === true) {
+      const mailUrl = Deno.env.get("MAIL_BRIDGE_URL") || "";
+      const mailToken = Deno.env.get("MAIL_BRIDGE_TOKEN") || "";
+      let validMailUrl = false;
+      try {
+        const parsedUrl = new URL(mailUrl);
+        const parts = parsedUrl.pathname.split("/");
+        validMailUrl = parsedUrl.protocol === "https:" &&
+          parsedUrl.hostname === "script.google.com" &&
+          parts.length === 5 && parts[1] === "macros" &&
+          parts[2] === "s" && parts[4] === "exec";
+      } catch { /* Missing or invalid mail configuration is non-fatal. */ }
+      if (validMailUrl && mailToken) {
+        try {
+          const mailResponse = await fetch(mailUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: mailToken,
+              event_id: `order-created-${String(orderResult.order_id || orderPayload.client_request_id)}`,
+              event: "order_created",
+              order: {
+                order_number: String(orderResult.order_number || ""),
+                total_usd: String(orderResult.total_usd ?? ""),
+                status: "pending",
+              },
+              customer: {
+                name: String(orderPayload.customer_name || "عميلنا الكريم"),
+                email: String(orderPayload.customer_email || ""),
+              },
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+          const mailResult = await mailResponse.json().catch(() => null);
+          if (!mailResponse.ok || mailResult?.ok !== true) {
+            console.error("Order-created email was not confirmed by the mail bridge.");
+          }
+        } catch (mailError) {
+          console.error("Order-created email delivery failed; checkout remains successful.", mailError);
+        }
+      } else {
+        console.error("Order-created email skipped: mail bridge configuration is missing or invalid.");
+      }
     }
     return jsonResponse(result.data, 200);
   } catch (error) {
