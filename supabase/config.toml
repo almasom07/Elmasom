@@ -1,0 +1,13 @@
+project_id = "ncpuhzhitamycnfsvosh"
+
+[functions.create-order]
+verify_jwt = false
+
+[functions.delete-customer-account]
+verify_jwt = true
+
+[functions.notify-order-status]
+verify_jwt = true
+
+[functions.notify-product-restock]
+verify_jwt = true
