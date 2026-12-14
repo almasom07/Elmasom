@@ -1200,8 +1200,9 @@ function App() {
         throw new Error(data?.error || t.genericError);
       }
 
-      trackGA4("purchase", {
-        transaction_id: String(data.order_number),
+      // Order submission is not proof of payment. Keep it separate from GA4 purchase revenue.
+      trackGA4("order_submitted", {
+        order_reference: String(data.order_number),
         currency: "USD",
         value: cart.reduce((sum, item) => sum + (Number(item.price_usd) || 0) * (Number(item.qty) || 0), 0),
         items: toGA4Items(cart)
