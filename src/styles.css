@@ -2311,3 +2311,59 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
   .account-favorite-item>img{width:48px;height:56px}
   .account-favorite-item .icon-btn{min-width:30px;min-height:32px;padding:5px}
 }
+
+
+/* Mobile viewport and safe-area support (iOS Safari / Capacitor) */
+@supports (min-height: 100dvh) {
+  .app {
+    min-height: 100dvh;
+  }
+}
+
+.overlay {
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+.drawer {
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@supports (height: 100dvh) {
+  .drawer {
+    height: 100%;
+  }
+
+  .quick-view-panel {
+    max-height: min(90dvh, 760px);
+  }
+}
+
+.categories-list,
+.quick-view-thumbs {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+.support-messages,
+.support-conversation-list {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 700px) {
+  .quick-view-panel {
+    max-height: min(90dvh, 760px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .drawer {
+    padding-bottom: max(25px, env(safe-area-inset-bottom, 0px));
+  }
+}
