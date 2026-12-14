@@ -17,6 +17,24 @@ const supabase = supabaseUrl && supabaseKey
 const supportAttachmentUrlCache = new Map();
 
 
+
+
+function trackGA4(eventName, parameters = {}) {
+  if (typeof window === "undefined" || typeof window.gtag !== "function") return;
+  window.gtag("event", eventName, parameters);
+}
+
+function toGA4Items(items) {
+  return items.map(item => ({
+    item_id: String(item.id),
+    item_name: String(item.name_en || item.name || item.id),
+    price: Number(item.price_usd) || 0,
+    quantity: Number(item.qty) || 1,
+    ...(item.selectedColor ? { item_variant: String(item.selectedColor) } : {}),
+    ...(item.category_id ? { item_category: String(item.category_id) } : {})
+  }));
+}
+
 function createClientRequestId() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
 
@@ -1002,6 +1020,11 @@ function App() {
       }];
     });
 
+    trackGA4("add_to_cart", {
+      currency: "USD",
+      value: Number(product.price_usd) || 0,
+      items: [{ item_id: String(product.id), item_name: String(product.name_en || product.name || product.id), price: Number(product.price_usd) || 0, quantity: 1, ...(selectedColor ? { item_variant: selectedColor } : {}), ...(product.category_id ? { item_category: String(product.category_id) } : {}) }]
+    });
     setBagOpen(true);
   }
 
@@ -1107,6 +1130,7 @@ function App() {
     if (!cart.length) return;
     setCheckoutError("");
     setOrderResult(null);
+    trackGA4("begin_checkout", { currency: "USD", value: totalUsd, items: toGA4Items(cart) });
     setCheckoutOpen(true);
   }
 
@@ -1176,6 +1200,12 @@ function App() {
         throw new Error(data?.error || t.genericError);
       }
 
+      trackGA4("purchase", {
+        transaction_id: String(data.order_number),
+        currency: "USD",
+        value: cart.reduce((sum, item) => sum + (Number(item.price_usd) || 0) * (Number(item.qty) || 0), 0),
+        items: toGA4Items(cart)
+      });
       setOrderResult({ ...data, payment_method: form.payment_method, customer_phone: form.customer_phone.trim(), customer_name: form.customer_name.trim(), customer_email: form.customer_email.trim() });
       setPostOrderChoice(true);
       setCart([]);
@@ -2415,7 +2445,7 @@ function App() {
                           {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
                         </div>
                       )}
-                      <button className="quick-view-btn" type="button" onClick={() => { markProductViewed(product.id); setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
+                      <button className="quick-view-btn" type="button" onClick={() => { markProductViewed(product.id); trackGA4("view_item", { currency: "USD", value: Number(product.price_usd) || 0, items: [{ item_id: String(product.id), item_name: String(product.name_en || product.name || product.id), price: Number(product.price_usd) || 0, quantity: 1, ...(product.category_id ? { item_category: String(product.category_id) } : {}) }] }); setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
                       {Number(product.stock)>0 ? <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button> : <button type="button" className="restock-request-btn" onClick={() => { setQuickViewImage(0); setRestockMessage(""); setQuickViewProduct(product); }}>{rtl ? "سجل للتنبيه عند التوفر" : "Register for restock"}</button>}
                     </article>
                   );
