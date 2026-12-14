@@ -19,10 +19,10 @@ function jsonResponse(body: unknown, status = 200) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") {
-    if (origin !== allowedOrigin) return new Response(null, { status: 403 });
+    
     return new Response("ok", { headers: corsHeaders });
   }
-  if (origin !== allowedOrigin) return jsonResponse({ error: "Origin not allowed." }, 403);
+  
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
