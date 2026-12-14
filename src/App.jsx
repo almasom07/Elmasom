@@ -2897,16 +2897,15 @@ function App() {
                     <label>{rtl?"تصفية حسب الحالة":"Filter by status"}
                       <select value={accountDeletionFilter} onChange={e=>setAccountDeletionFilter(e.target.value)}>
                         <option value="all">{rtl?"كل الحالات":"All statuses"}</option>
-                        <option value="completed">{rtl?"ناجح":"Completed"}</option>
+                        <option value="success">{rtl?"ناجح":"Success"}</option>
                         <option value="failed">{rtl?"فاشل":"Failed"}</option>
                         <option value="rejected">{rtl?"مرفوض":"Rejected"}</option>
-                        <option value="pending">{rtl?"قيد المعالجة":"Pending"}</option>
                       </select>
                     </label>
                     <button type="button" className="icon-btn" onClick={loadAccountDeletionEvents}><RefreshCw size={15}/>{rtl?"تحديث السجل":"Refresh log"}</button>
                   </div>
                   {accountDeletionError&&<p className="notice error-notice">{accountDeletionError}</p>}
-                  {accountDeletionEvents.length?<div style={{overflowX:"auto"}}><table className="admin-data-table" style={{width:"100%",borderCollapse:"collapse",minWidth:680}}><thead><tr><th>{rtl?"الرقم المرجعي":"Reference"}</th><th>{rtl?"نوع العملية":"Event"}</th><th>{rtl?"الحالة":"Status"}</th><th>{rtl?"سبب الفشل/الرفض":"Reason"}</th><th>{rtl?"معالجة البيانات":"Data handling"}</th><th>{rtl?"التاريخ":"Date"}</th></tr></thead><tbody>{accountDeletionEvents.filter(item=>accountDeletionFilter==="all"||item.status===accountDeletionFilter).map(item=><tr key={item.id}><td dir="ltr">{item.event_ref||"—"}</td><td>{item.event_type||"—"}</td><td>{item.status||"—"}</td><td>{item.reason_code||"—"}</td><td>{item.details?.data_handling_status||item.details?.data_action||"—"}</td><td>{new Date(item.created_at).toLocaleString(rtl?"ar":"en")}</td></tr>)}</tbody></table></div>:<p className="small-note">{rtl?"لا توجد عمليات حذف حسابات مسجلة حتى الآن.":"No account deletion events recorded yet."}</p>}
+                  {accountDeletionEvents.length?<div style={{overflowX:"auto"}}><table className="admin-data-table" style={{width:"100%",borderCollapse:"collapse",minWidth:680}}><thead><tr><th>{rtl?"الرقم المرجعي":"Reference"}</th><th>{rtl?"نوع العملية":"Event"}</th><th>{rtl?"الحالة":"Status"}</th><th>{rtl?"سبب الفشل/الرفض":"Reason"}</th><th>{rtl?"إشعار الإدارة":"Admin notification"}</th><th>{rtl?"التاريخ":"Date"}</th></tr></thead><tbody>{accountDeletionEvents.filter(item=>accountDeletionFilter==="all"||item.status===accountDeletionFilter).map(item=><tr key={item.id}><td dir="ltr">{item.event_ref||"—"}</td><td>{item.event_type||"—"}</td><td>{item.status||"—"}</td><td>{item.reason_code||"—"}</td><td>{item.details?.email_notification==="sent"?(rtl?"تم الإرسال":"Sent"):item.details?.email_notification==="failed"?(rtl?"فشل الإرسال":"Failed"):item.details?.email_notification==="not_configured"?(rtl?"غير مهيأ":"Not configured"):"—"}</td><td>{new Date(item.created_at).toLocaleString(rtl?"ar":"en")}</td></tr>)}</tbody></table></div>:<p className="small-note">{rtl?"لا توجد عمليات حذف حسابات مسجلة حتى الآن.":"No account deletion events recorded yet."}</p>}
                 </section>
 
                 <section className="admin-audit-panel customer-reviews-admin-panel">
