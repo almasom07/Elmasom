@@ -1,33 +1,45 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigin = "https://elmasom.vercel.app";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": allowedOrigin,
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
+const allowedOrigins = new Set([
+  "https://elmasom.vercel.app",
+  "https://localhost",
+  "capacitor://localhost",
+  "http://localhost",
+  "http://localhost:5173",
+  "http://localhost:3000",
+]);
 
-function jsonResponse(body: unknown, status = 200) {
+function corsHeadersFor(origin: string | null) {
+  const allowOrigin = origin && allowedOrigins.has(origin) ? origin : "https://elmasom.vercel.app";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function jsonResponse(body: unknown, status = 200, origin: string | null = null) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeadersFor(origin), "Content-Type": "application/json" },
   });
 }
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (req.method === "OPTIONS") {
-    
-    return new Response("ok", { headers: corsHeaders });
+  const respond = (body: unknown, status = 200) => jsonResponse(body, status, origin);
+  if (origin && !allowedOrigins.has(origin)) {
+    return new Response("Origin not allowed.", { status: 403 });
   }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(origin) });
   
-  if (req.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+  if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405);
 
   const authorization = req.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) {
-    return jsonResponse({ error: "A signed-in admin session is required." }, 401);
+    return respond({ error: "A signed-in admin session is required." }, 401);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -56,7 +68,7 @@ Deno.serve(async (req: Request) => {
   const mailToken = Deno.env.get("MAIL_BRIDGE_TOKEN");
   if (!supabaseUrl || !anonKey || !mailUrlIsValid || !mailToken) {
     console.error("Status mail function is missing required configuration.");
-    return jsonResponse({ error: "Mail notification is not configured." }, 503);
+    return respond({ error: "Mail notification is not configured." }, 503);
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -66,10 +78,10 @@ Deno.serve(async (req: Request) => {
 
   try {
     const { data: userData, error: userError } = await userClient.auth.getUser();
-    if (userError || !userData.user) return jsonResponse({ error: "Invalid admin session." }, 401);
+    if (userError || !userData.user) return respond({ error: "Invalid admin session." }, 401);
 
     const { data: isAdmin, error: adminError } = await userClient.rpc("is_admin");
-    if (adminError || isAdmin !== true) return jsonResponse({ error: "Admin access required." }, 403);
+    if (adminError || isAdmin !== true) return respond({ error: "Admin access required." }, 403);
 
     const body = await req.json().catch(() => null);
 
@@ -78,10 +90,10 @@ Deno.serve(async (req: Request) => {
     if (body && body.test === true) {
       const testId = typeof body.test_id === "string" ? body.test_id : "";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) {
-        return jsonResponse({ error: "A valid test_id is required." }, 400);
+        return respond({ error: "A valid test_id is required." }, 400);
       }
       const adminEmail = userData.user.email;
-      if (!adminEmail) return jsonResponse({ error: "Admin email is unavailable." }, 400);
+      if (!adminEmail) return respond({ error: "Admin email is unavailable." }, 400);
 
       const testEventId = `status-self-test-${userData.user.id}-${testId}`;
       const testResponse = await fetch(mailUrl, {
@@ -103,17 +115,17 @@ Deno.serve(async (req: Request) => {
         }),
         signal: AbortSignal.timeout(10000),
       });
-      if (!testResponse.ok) return jsonResponse({ error: "Mail bridge rejected the status test." }, 502);
+      if (!testResponse.ok) return respond({ error: "Mail bridge rejected the status test." }, 502);
       const testResult = await testResponse.json().catch(() => null);
       if (!testResult || testResult.ok !== true) {
-        return jsonResponse({ error: "Mail bridge did not confirm the status test." }, 502);
+        return respond({ error: "Mail bridge did not confirm the status test." }, 502);
       }
-      return jsonResponse({ ok: true, test: true });
+      return respond({ ok: true, test: true });
     }
 
     const orderId = body && typeof body.order_id === "string" ? body.order_id : "";
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
-      return jsonResponse({ error: "A valid order_id is required." }, 400);
+      return respond({ error: "A valid order_id is required." }, 400);
     }
 
     const { data: order, error: orderError } = await userClient
@@ -122,11 +134,11 @@ Deno.serve(async (req: Request) => {
       .eq("id", orderId)
       .maybeSingle();
 
-    if (orderError || !order) return jsonResponse({ error: "Order not found or not accessible." }, 404);
+    if (orderError || !order) return respond({ error: "Order not found or not accessible." }, 404);
     if (!["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"].includes(order.status)) {
-      return jsonResponse({ error: "Unsupported order status." }, 400);
+      return respond({ error: "Unsupported order status." }, 400);
     }
-    if (!order.customer_email) return jsonResponse({ ok: true, skipped: "Customer email is missing." });
+    if (!order.customer_email) return respond({ ok: true, skipped: "Customer email is missing." });
 
     const eventId = `order-status-${order.id}-${order.status}-${order.updated_at || "unknown"}`;
     const response = await fetch(mailUrl, {
@@ -151,16 +163,16 @@ Deno.serve(async (req: Request) => {
 
     if (!response.ok) {
       console.error("Mail bridge returned HTTP", response.status);
-      return jsonResponse({ error: "Mail provider rejected the notification." }, 502);
+      return respond({ error: "Mail provider rejected the notification." }, 502);
     }
     const result = await response.json().catch(() => null);
     if (!result || result.ok !== true) {
       console.error("Mail bridge did not confirm the notification.");
-      return jsonResponse({ error: "Mail provider did not confirm the notification." }, 502);
+      return respond({ error: "Mail provider did not confirm the notification." }, 502);
     }
-    return jsonResponse({ ok: true });
+    return respond({ ok: true });
   } catch (error) {
     console.error("Order status notification failed:", error);
-    return jsonResponse({ error: "Could not send order status notification." }, 500);
+    return respond({ error: "Could not send order status notification." }, 500);
   }
 });
