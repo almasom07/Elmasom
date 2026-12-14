@@ -18,11 +18,11 @@ const supportAttachmentUrlCache = new Map();
 
 
 function createClientRequestId() {
-  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
 
   const bytes = new Uint8Array(16);
-  if (globalThis.crypto?.getRandomValues) {
-    globalThis.crypto.getRandomValues(bytes);
+  if (window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
   } else {
     for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
   }
@@ -1417,6 +1417,45 @@ function App() {
     }
   }
 
+  async function requestAccountDeletion() {
+    if (!supabase || !accountUser?.email || adminAllowed || accountLoading) return;
+    const confirmed = window.confirm(rtl
+      ? "هل أنت متأكد من حذف حسابك؟ سيتم حذف تسجيل الدخول والمفضلة وإخفاء بياناتك الشخصية من الطلبات المكتملة أو الملغاة. لا يمكن التراجع عن هذا الإجراء."
+      : "Delete your Elmasom account? Your sign-in and favorites will be removed, and your personal details will be anonymized on completed or cancelled orders. This cannot be undone.");
+    if (!confirmed) return;
+
+    setAccountLoading(true);
+    setAccountError("");
+    setAccountNotice("");
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-customer-account", { body: {} });
+      if (error) {
+        let message = error.message || (rtl ? "تعذر حذف الحساب." : "Account deletion failed.");
+        try {
+          const response = error.context;
+          if (response && typeof response.json === "function") {
+            const payload = await response.json();
+            if (typeof payload?.error === "string") message = payload.error;
+          }
+        } catch { /* Keep the safe fallback message. */ }
+        throw new Error(message);
+      }
+      if (!data?.ok) throw new Error(data?.error || (rtl ? "لم يكتمل حذف الحساب." : "Account deletion was not completed."));
+
+      await supabase.auth.signOut({ scope: "local" });
+      setAccountUser(null);
+      setCustomerOrders([]);
+      setCustomerOrderItems({});
+      setAccountOpen(false);
+      const deletionReference = data.reference ? `\\n${rtl ? "رقم مرجع العملية: " : "Deletion reference: "}${data.reference}` : "";
+      window.alert((rtl ? "تم حذف حسابك بنجاح." : "Your Elmasom account has been deleted.") + deletionReference);
+    } catch (err) {
+      setAccountError(err.message || (rtl ? "تعذر حذف الحساب. يرجى التواصل مع الدعم." : "Could not delete your account. Please contact support."));
+    } finally {
+      setAccountLoading(false);
+    }
+  }
+
   async function adminLogin(e) {
     e.preventDefault();
     if (!supabase) return;
@@ -1603,7 +1642,7 @@ function App() {
         if (!file.type.startsWith("image/")) throw new Error(rtl ? "اختر ملفات صور فقط." : "Please select image files only.");
         if (file.size > 8 * 1024 * 1024) throw new Error(rtl ? "حجم الصورة يجب ألا يتجاوز 8 ميجابايت." : "Each image must be 8 MB or smaller.");
         const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
-        const path = `${crypto.randomUUID()}.${ext}`;
+        const path = `${createClientRequestId()}.${ext}`;
         const { error: uploadError } = await supabase.storage.from("products").upload(path, file, { upsert: false, contentType: file.type });
         if (uploadError) throw uploadError;
         const { data: publicData } = supabase.storage.from("products").getPublicUrl(path);
@@ -1619,7 +1658,7 @@ function App() {
           if (!file.type.startsWith("image/")) throw new Error(rtl ? "اختر ملفات صور فقط." : "Please select image files only.");
           if (file.size > 8 * 1024 * 1024) throw new Error(rtl ? "حجم الصورة يجب ألا يتجاوز 8 ميجابايت." : "Each image must be 8 MB or smaller.");
           const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
-          const path = `${crypto.randomUUID()}.${ext}`;
+          const path = `${createClientRequestId()}.${ext}`;
           const { error: uploadError } = await supabase.storage.from("products").upload(path, file, { upsert: false, contentType: file.type });
           if (uploadError) throw uploadError;
           const { data: publicData } = supabase.storage.from("products").getPublicUrl(path);
@@ -1889,7 +1928,7 @@ function App() {
     setReceiptMessage("");
     try {
       const ext = (receiptFile.name.split(".").pop() || "jpg").replace(/[^a-z0-9]/gi, "").toLowerCase() || "jpg";
-      const path = `${orderResult.order_id}/${crypto.randomUUID()}.${ext}`;
+      const path = `${orderResult.order_id}/${createClientRequestId()}.${ext}`;
       const { error: uploadError } = await supabase.storage.from("payment-receipts").upload(path, receiptFile, { upsert: false, contentType: receiptFile.type });
       if (uploadError) throw uploadError;
       const { error: rowError } = await supabase.from("payment_receipts").insert({ order_id: orderResult.order_id, object_path: path, note: receiptNote.trim() || null });
@@ -2017,7 +2056,7 @@ function App() {
     if (!conversationId || !/^[0-9a-f-]{36}$/i.test(String(conversationId))) throw new Error("معرّف المحادثة غير صالح.");
     if (folder !== "admin" && !/^[0-9a-f-]{36}$/i.test(folder)) throw new Error("رمز المحادثة غير صالح. أعد فتح الدعم الفني.");
     // Use a generated ASCII-only object name; never put the original filename in the Storage path.
-    const path = String(conversationId) + "/" + folder + "/" + crypto.randomUUID().replace(/-/g, "") + "." + ext;
+    const path = String(conversationId) + "/" + folder + "/" + createClientRequestId().replace(/-/g, "") + "." + ext;
     const { error: uploadError } = await supabase.storage.from("support-attachments").upload(path, file, { upsert: false, contentType: mimeType, cacheControl: "3600" });
     if (uploadError) throw uploadError;
     const { error } = await supabase.rpc("support_send_media", {
@@ -2686,6 +2725,7 @@ function App() {
                   <div className="account-actions">
                     <button type="button" className="icon-btn" onClick={() => loadCustomerOrders()} disabled={accountOrdersLoading}><RefreshCw size={15}/>{rtl ? "تحديث الطلبات" : "Refresh orders"}</button>
                     <button type="button" className="icon-btn" onClick={accountLogout} disabled={accountLoading}><LogOut size={15}/>{rtl ? "تسجيل الخروج" : "Sign out"}</button>
+                    {!adminAllowed && <button type="button" className="icon-btn" onClick={requestAccountDeletion} disabled={accountLoading}><Trash2 size={15}/>{accountLoading ? (rtl ? "جارٍ حذف الحساب..." : "Deleting account...") : (rtl ? "حذف الحساب نهائياً" : "Delete account permanently")}</button>}
                   </div>
                 </div>
                 <section className="account-favorites">
