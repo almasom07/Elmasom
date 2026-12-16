@@ -425,7 +425,25 @@ function App() {
     try { window.localStorage.setItem("elmasom-language", lang); } catch { /* storage may be unavailable */ }
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? "rtl" : "ltr";
-    document.title = rtl ? "المعصوم | متجر إلكتروني" : "Elmasom | Online Store";
+
+    const title = rtl
+      ? "المعصوم | متجر إلكتروني في جنوب السودان"
+      : "Elmasom | Online Store in South Sudan";
+    const description = rtl
+      ? "تسوق الملابس والأحذية والإكسسوارات من متجر المعصوم في جوبا، جنوب السودان، مع تجربة سهلة وآمنة وخيارات دفع وتوصيل مناسبة."
+      : "Shop clothing, shoes and accessories at Elmasom, a South Sudan online store based in Juba, with convenient ordering, payment and delivery options.";
+
+    document.title = title;
+    const updateMeta = (selector, value) => {
+      const element = document.querySelector(selector);
+      if (element) element.setAttribute("content", value);
+    };
+    updateMeta('meta[name="description"]', description);
+    updateMeta('meta[property="og:title"]', title);
+    updateMeta('meta[property="og:description"]', description);
+    updateMeta('meta[property="og:locale"]', rtl ? "ar_SD" : "en_US");
+    updateMeta('meta[name="twitter:title"]', title);
+    updateMeta('meta[name="twitter:description"]', description);
   }, [lang, rtl]);
 
   const sizeTranslations = {
@@ -2365,7 +2383,7 @@ function App() {
           }}
           aria-label={rtl ? "عروض وتشكيلات المعصوم" : "Elmasom featured collections"}
         >
-          <img key={currentHero.background} className="hero-background-image" src={currentHero.background} alt="" aria-hidden="true" fetchPriority="high" />
+          <img key={currentHero.background} className="hero-background-image" src={currentHero.background} alt={rtl ? "صورة عرض لتشكيلة أزياء المعصوم" : "Elmasom fashion collection banner"} fetchPriority="high" />
           <div className="hero-gifts" />
           <div className="hero-banner-copy" key={heroIndex}>
             <span>{rtl ? "مرحباً بكم في" : "WELCOME TO"}</span>
@@ -2457,7 +2475,7 @@ function App() {
               <section className="recently-viewed" aria-label={rtl ? "شوهدت مؤخراً" : "Recently viewed"}>
                 <div className="recently-viewed-heading"><h3>{rtl ? "شاهدتها مؤخراً" : "Recently viewed"}</h3><span>{rtl ? "منتجات تصفحتها" : "Pick up where you left off"}</span></div>
                 <div className="recently-viewed-list">
-                  {recentProducts.map(product => <button type="button" key={product.id} onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}><img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt="" loading="lazy"/><span>{getProductName(product)}</span><strong>{money(product.price_usd)}</strong></button>)}
+                  {recentProducts.map(product => <button type="button" key={product.id} onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}><img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt={getProductName(product)} loading="lazy"/><span>{getProductName(product)}</span><strong>{money(product.price_usd)}</strong></button>)}
                 </div>
               </section>
             )}
