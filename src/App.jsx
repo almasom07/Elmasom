@@ -35,6 +35,20 @@ function toGA4Items(items) {
   }));
 }
 
+function productSlug(value) {
+  return String(value || "product")
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 70) || "product";
+}
+
+function productPath(product) {
+  return product ? `/product/${productSlug(product.name_en || product.name)}/${product.id}` : "/";
+}
+
 function createClientRequestId() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
 
@@ -285,6 +299,7 @@ function App() {
   const heroTouchStart = useRef(null);
   const [currency, setCurrency] = useState("USD");
   const [products, setProducts] = useState([]);
+  const [routePath, setRoutePath] = useState(() => window.location.pathname);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [rate, setRate] = useState(null);
@@ -971,6 +986,140 @@ function App() {
   function markProductViewed(productId) {
     setRecentProductIds(current => [productId, ...current.filter(id => id !== productId)].slice(0, 8));
   }
+
+  const productRouteMatch = routePath.match(/^\\/product\\/[^/]+\\/([0-9a-f-]{36})\\/?$/i);
+  const routeProductId = productRouteMatch?.[1] || null;
+  const routeProduct = routeProductId ? products.find(product => String(product.id) === routeProductId) || null : null;
+
+  function openProduct(product) {
+    if (!product) return;
+    const nextPath = productPath(product);
+    if (window.location.pathname !== nextPath) window.history.pushState({ productId: product.id }, "", nextPath);
+    setRoutePath(nextPath);
+    setQuickViewProduct(product);
+    setQuickViewImage(0);
+    markProductViewed(product.id);
+    trackGA4("view_item", {
+      currency: "USD",
+      value: Number(product.price_usd) || 0,
+      items: [{
+        item_id: String(product.id),
+        item_name: String(product.name_en || product.name || product.id),
+        price: Number(product.price_usd) || 0,
+        quantity: 1,
+        ...(product.category_id ? { item_category: String(product.category_id) } : {})
+      }]
+    });
+  }
+
+  function closeProduct() {
+    if (routePath.startsWith("/product/")) {
+      window.history.pushState({}, "", "/");
+      setRoutePath("/");
+    }
+    setQuickViewProduct(null);
+  }
+
+  useEffect(() => {
+    const onPopState = () => setRoutePath(window.location.pathname);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!routeProductId || loading) return;
+    if (!routeProduct) {
+      window.history.replaceState({}, "", "/");
+      setRoutePath("/");
+      setQuickViewProduct(null);
+      return;
+    }
+    setQuickViewProduct(routeProduct);
+    setQuickViewImage(0);
+    markProductViewed(routeProduct.id);
+  }, [routeProductId, routeProduct, loading]);
+
+  useEffect(() => {
+    if (routeProductId && loading) return;
+
+    const ensureMeta = (selector, tag, attributes) => {
+      let element = document.querySelector(selector);
+      if (!element) {
+        element = document.createElement(tag);
+        Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+        document.head.appendChild(element);
+      }
+      return element;
+    };
+    const setMeta = (selector, tag, attributes, value) => {
+      ensureMeta(selector, tag, attributes).setAttribute("content", value);
+    };
+    const canonical = ensureMeta('link[rel="canonical"]', "link", { rel: "canonical" });
+    const schemaId = "elmasom-product-jsonld";
+
+    if (!routeProduct) {
+      const homeTitle = rtl ? "المعصوم | متجر إلكتروني في جنوب السودان" : "Elmasom | Online Store in South Sudan";
+      const homeDescription = rtl
+        ? "تسوق الملابس والأحذية والإكسسوارات من متجر المعصوم في جوبا، جنوب السودان، مع تجربة سهلة وآمنة وخيارات دفع وتوصيل مناسبة."
+        : "Shop clothing, shoes and accessories at Elmasom, a South Sudan online store based in Juba, with convenient ordering, payment and delivery options.";
+      document.title = homeTitle;
+      canonical.href = "https://elmasom.vercel.app/";
+      setMeta('meta[name="description"]', "meta", { name: "description" }, homeDescription);
+      setMeta('meta[property="og:type"]', "meta", { property: "og:type" }, "website");
+      setMeta('meta[property="og:title"]', "meta", { property: "og:title" }, homeTitle);
+      setMeta('meta[property="og:description"]', "meta", { property: "og:description" }, homeDescription);
+      setMeta('meta[property="og:url"]', "meta", { property: "og:url" }, "https://elmasom.vercel.app/");
+      setMeta('meta[name="twitter:title"]', "meta", { name: "twitter:title" }, homeTitle);
+      setMeta('meta[name="twitter:description"]', "meta", { name: "twitter:description" }, homeDescription);
+      document.getElementById(schemaId)?.remove();
+      return;
+    }
+
+    const name = rtl ? (routeProduct.name || routeProduct.name_en || "") : (routeProduct.name_en || routeProduct.name || "");
+    const description = rtl
+      ? (routeProduct.description || routeProduct.description_en || `اكتشف ${name} من متجر المعصوم في جوبا، جنوب السودان.`)
+      : (routeProduct.description_en || routeProduct.description || `Discover ${name} at Elmasom Store in Juba, South Sudan.`);
+    const title = `${name} | Elmasom Store`;
+    const image = (Array.isArray(routeProduct.image_urls) ? routeProduct.image_urls[0] : "") || "https://elmasom.vercel.app/favicon.svg";
+    const url = `https://elmasom.vercel.app${productPath(routeProduct)}`;
+    document.title = title;
+    canonical.href = url;
+    setMeta('meta[name="description"]', "meta", { name: "description" }, description.slice(0, 300));
+    setMeta('meta[property="og:type"]', "meta", { property: "og:type" }, "product");
+    setMeta('meta[property="og:title"]', "meta", { property: "og:title" }, title);
+    setMeta('meta[property="og:description"]', "meta", { property: "og:description" }, description.slice(0, 300));
+    setMeta('meta[property="og:url"]', "meta", { property: "og:url" }, url);
+    setMeta('meta[property="og:image"]', "meta", { property: "og:image" }, image);
+    setMeta('meta[name="twitter:card"]', "meta", { name: "twitter:card" }, "summary_large_image");
+    setMeta('meta[name="twitter:title"]', "meta", { name: "twitter:title" }, title);
+    setMeta('meta[name="twitter:description"]', "meta", { name: "twitter:description" }, description.slice(0, 300));
+    setMeta('meta[name="twitter:image"]', "meta", { name: "twitter:image" }, image);
+
+    let schema = document.getElementById(schemaId);
+    if (!schema) {
+      schema = document.createElement("script");
+      schema.id = schemaId;
+      schema.type = "application/ld+json";
+      document.head.appendChild(schema);
+    }
+    schema.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name,
+      description,
+      image: (Array.isArray(routeProduct.image_urls) ? routeProduct.image_urls : []).filter(Boolean),
+      sku: String(routeProduct.id),
+      offers: {
+        "@type": "Offer",
+        url,
+        priceCurrency: "USD",
+        price: Number(routeProduct.price_usd).toFixed(2),
+        availability: Number(routeProduct.stock) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        itemCondition: "https://schema.org/NewCondition",
+        seller: { "@type": "Organization", name: "Elmasom Store" }
+      }
+    });
+  }, [routeProduct, routeProductId, loading, rtl]);
 
   const recentProducts = recentProductIds
     .map(id => products.find(product => product.id === id))
@@ -2464,8 +2613,8 @@ function App() {
                           {sizes.length>0 && <label>{t.chooseSize}<select value={options.size||""} onChange={e=>setSelectedOptions(old=>({...old,[product.id]:{...old[product.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
                         </div>
                       )}
-                      <button className="quick-view-btn" type="button" onClick={() => { markProductViewed(product.id); trackGA4("view_item", { currency: "USD", value: Number(product.price_usd) || 0, items: [{ item_id: String(product.id), item_name: String(product.name_en || product.name || product.id), price: Number(product.price_usd) || 0, quantity: 1, ...(product.category_id ? { item_category: String(product.category_id) } : {}) }] }); setQuickViewProduct(product); setQuickViewImage(0); }}>{rtl ? "عرض التفاصيل" : "Quick view"} <Search size={15}/></button>
-                      {Number(product.stock)>0 ? <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button> : <button type="button" className="restock-request-btn" onClick={() => { setQuickViewImage(0); setRestockMessage(""); setQuickViewProduct(product); }}>{rtl ? "سجل للتنبيه عند التوفر" : "Register for restock"}</button>}
+                      <a className="quick-view-btn" href={productPath(product)} onClick={event => { event.preventDefault(); openProduct(product); }}>{rtl ? "عرض التفاصيل" : "View product"} <Search size={15}/></a>
+                      {Number(product.stock)>0 ? <button className="add-btn" disabled={Number(product.stock)<=0} onClick={()=>add(product)}>{t.add}<ShoppingBag size={16}/></button> : <button type="button" className="restock-request-btn" onClick={() => { setRestockMessage(""); openProduct(product); }}>{rtl ? "سجل للتنبيه عند التوفر" : "Register for restock"}</button>}
                     </article>
                   );
                 })}
@@ -2475,7 +2624,7 @@ function App() {
               <section className="recently-viewed" aria-label={rtl ? "شوهدت مؤخراً" : "Recently viewed"}>
                 <div className="recently-viewed-heading"><h3>{rtl ? "شاهدتها مؤخراً" : "Recently viewed"}</h3><span>{rtl ? "منتجات تصفحتها" : "Pick up where you left off"}</span></div>
                 <div className="recently-viewed-list">
-                  {recentProducts.map(product => <button type="button" key={product.id} onClick={() => { setQuickViewProduct(product); setQuickViewImage(0); }}><img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt={getProductName(product)} loading="lazy"/><span>{getProductName(product)}</span><strong>{money(product.price_usd)}</strong></button>)}
+                  {recentProducts.map(product => <a href={productPath(product)} key={product.id} onClick={event => { event.preventDefault(); openProduct(product); }}><img src={getProductImages(product, (product.colors || [])[0])[0] || showcase} alt={getProductName(product)} loading="lazy"/><span>{getProductName(product)}</span><strong>{money(product.price_usd)}</strong></a>)}
                 </div>
               </section>
             )}
@@ -2571,9 +2720,9 @@ function App() {
       </footer>
 
       {quickViewProduct && (
-        <div className="overlay quick-view-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setQuickViewProduct(null); }}>
+        <div className="overlay quick-view-overlay" onMouseDown={e => { if (e.target === e.currentTarget) closeProduct(); }}>
           <section className="quick-view-panel" role="dialog" aria-modal="true" aria-label={rtl ? "تفاصيل المنتج" : "Product details"}>
-            <button type="button" className="quick-view-close icon-btn" onClick={() => setQuickViewProduct(null)} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
+            <button type="button" className="quick-view-close icon-btn" onClick={closeProduct} aria-label={rtl ? "إغلاق" : "Close"}><X/></button>
             <div className="quick-view-gallery">
               <img className="quick-view-main-image" src={getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[quickViewImage] || getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0])[0] || showcase} alt={getProductName(quickViewProduct)} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = showcase; }}/>
               {getProductImages(quickViewProduct, (selectedOptions[quickViewProduct.id] || {}).color || (quickViewProduct.colors || [])[0]).length > 1 && <>
@@ -2588,13 +2737,13 @@ function App() {
             <div className="quick-view-content">
               <span className="eyebrow">{rtl ? "من تشكيلة المعصوم" : "ELMASOM COLLECTION"}</span><h2>{getProductName(quickViewProduct)}</h2>
               <strong className="quick-view-price">{money(quickViewProduct.price_usd)}</strong>
-              <a className="product-share-link" href={`https://wa.me/?text=${encodeURIComponent((rtl ? "شاهد هذا المنتج من متجر المعصوم: " : "Check out this product from Elmasom: ") + getProductName(quickViewProduct) + " — " + window.location.origin)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{rtl ? "مشاركة المنتج عبر واتساب" : "Share product on WhatsApp"}</a>
+              <a className="product-share-link" href={`https://wa.me/?text=${encodeURIComponent((rtl ? "شاهد هذا المنتج من متجر المعصوم: " : "Check out this product from Elmasom: ") + getProductName(quickViewProduct) + " — " + window.location.origin + productPath(quickViewProduct))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>{rtl ? "مشاركة المنتج عبر واتساب" : "Share product on WhatsApp"}</a>
               <p>{getProductDescription(quickViewProduct) || (rtl ? "منتج من اختيارات المعصوم." : "Selected for the Elmasom collection.")}</p>
               <div className={Number(quickViewProduct.stock)>0 && Number(quickViewProduct.stock)<=5 ? "quick-view-stock low-stock-text" : "quick-view-stock"}>{Number(quickViewProduct.stock)>0 ? (Number(quickViewProduct.stock)<=5 ? (rtl ? `متبقي ${quickViewProduct.stock} فقط — اطلبه الآن` : `Only ${quickViewProduct.stock} left — order soon`) : (rtl ? `متوفر · ${quickViewProduct.stock} قطعة` : `In stock · ${quickViewProduct.stock} available`)) : (rtl ? "نفد المخزون" : "Out of stock")}</div>
               {Number(quickViewProduct.stock)<=0 && <div className="restock-subscribe-box"><p>{rtl ? "اترك بريدك الإلكتروني وسنحتفظ بطلبك لمعرفة موعد توفر المنتج." : "Leave your email to register your interest in this product."}</p><form onSubmit={e => { e.preventDefault(); subscribeToRestock(quickViewProduct); }}><input type="email" required maxLength={254} value={restockEmail} onChange={e => { setRestockEmail(e.target.value); setRestockMessage(""); }} placeholder={rtl ? "بريدك الإلكتروني" : "Your email address"} dir="ltr"/><button className="gold-btn" type="submit" disabled={restockSubmitting}>{restockSubmitting ? (rtl ? "جارٍ التسجيل..." : "Saving...") : (rtl ? "سجلني للتنبيه" : "Notify me")}</button></form>{restockMessage && <small role="status">{restockMessage}</small>}<a className="restock-request-btn quick-restock" href={`https://wa.me/211981053572?text=${encodeURIComponent((rtl ? "مرحباً، أرجو إبلاغي عند توفر المنتج مجدداً: " : "Hello, please let me know when this product is restocked: ") + getProductName(quickViewProduct))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/>{rtl ? "التواصل عبر واتساب" : "Ask on WhatsApp"}</a></div>}
               {(quickViewProduct.colors || []).length>0 && <label>{t.chooseColor}<select value={(selectedOptions[quickViewProduct.id] || {}).color || ""} onChange={e=>{setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],color:e.target.value}}));setQuickViewImage(0);}}><option value="">{t.chooseColor}</option>{quickViewProduct.colors.map(color=><option key={color} value={color}>{getColorLabel(color)}</option>)}</select></label>}
               {(quickViewProduct.sizes || []).length>0 && <label>{t.chooseSize}<select value={(selectedOptions[quickViewProduct.id] || {}).size || ""} onChange={e=>setSelectedOptions(old=>({...old,[quickViewProduct.id]:{...old[quickViewProduct.id],size:e.target.value}}))}><option value="">{t.chooseSize}</option>{quickViewProduct.sizes.map(size=><option key={size} value={size}>{getSizeLabel(size)}</option>)}</select></label>}
-              <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{const chosen=selectedOptions[quickViewProduct.id]||{};if((quickViewProduct.colors||[]).length&&!chosen.color){alert(rtl?"يرجى اختيار اللون أولاً":"Please select a color first");return;}if((quickViewProduct.sizes||[]).length&&!chosen.size){alert(rtl?"يرجى اختيار المقاس أولاً":"Please select a size first");return;}add(quickViewProduct);setQuickViewProduct(null);}}>{t.add}<ShoppingBag size={17}/></button>
+              <button className="gold-btn full" type="button" disabled={Number(quickViewProduct.stock)<=0} onClick={()=>{const chosen=selectedOptions[quickViewProduct.id]||{};if((quickViewProduct.colors||[]).length&&!chosen.color){alert(rtl?"يرجى اختيار اللون أولاً":"Please select a color first");return;}if((quickViewProduct.sizes||[]).length&&!chosen.size){alert(rtl?"يرجى اختيار المقاس أولاً":"Please select a size first");return;}add(quickViewProduct);closeProduct();}}>{t.add}<ShoppingBag size={17}/></button>
             </div>
           </section>
         </div>
@@ -2828,7 +2977,7 @@ function App() {
                           <strong>{getProductName(product)}</strong>
                           <span>{money(product.price_usd)}</span>
                         </div>
-                        <button type="button" className="icon-btn" onClick={() => { setAccountOpen(false); setShowFavorites(true); setSelectedCategory("all"); setQuery(""); setQuickViewProduct(product); setQuickViewImage(0); }} aria-label={rtl ? "عرض المنتج" : "View product"}><Search size={15}/></button>
+                        <button type="button" className="icon-btn" onClick={() => { setAccountOpen(false); setShowFavorites(true); setSelectedCategory("all"); setQuery(""); openProduct(product); }} aria-label={rtl ? "عرض المنتج" : "View product"}><Search size={15}/></button>
                         <button type="button" className="icon-btn account-favorite-remove" onClick={() => toggleFavorite(product.id)} aria-label={rtl ? "إزالة من المفضلة" : "Remove from favorites"}><Heart size={16} fill="currentColor"/></button>
                       </article>
                     ))}
