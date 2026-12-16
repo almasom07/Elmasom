@@ -7,7 +7,7 @@ const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
 function slug(value) {
   return String(value || "product")
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
