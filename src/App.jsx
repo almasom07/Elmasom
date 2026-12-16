@@ -46,7 +46,7 @@ function productSlug(value) {
 }
 
 function productPath(product) {
-  return product ? `/product/${productSlug(product.name_en || product.name)}/${product.id}` : "/";
+  return product ? `/product/${productSlug(product.name_en || product.name)}/${product.id}/` : "/";
 }
 
 function createClientRequestId() {
