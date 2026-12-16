@@ -43,9 +43,9 @@ function elmasomProductSitemap() {
           }))
         ];
         const entries = urls.map(item =>
-          \`  <url>\\n    <loc>\${escapeXml(item.loc)}</loc>\${item.lastmod ? \`\\n    <lastmod>\${item.lastmod}</lastmod>\` : ""}\\n    <changefreq>\${item.changefreq}</changefreq>\\n    <priority>\${item.priority}</priority>\\n  </url>\`
-        ).join("\\n");
-        const xml = \`<?xml version="1.0" encoding="UTF-8"?>\\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\\n\${entries}\\n</urlset>\\n\`;
+          \`  <url>\n    <loc>\${escapeXml(item.loc)}</loc>\${item.lastmod ? \`\n    <lastmod>\${item.lastmod}</lastmod>\` : ""}\n    <changefreq>\${item.changefreq}</changefreq>\n    <priority>\${item.priority}</priority>\n  </url>\`
+        ).join("\n");
+        const xml = \`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\${entries}\n</urlset>\n\`;
         await writeFile("public/sitemap.xml", xml, "utf8");
         this.info(\`Generated sitemap with \${urls.length} URLs, including \${products.length} active products.\`);
       } catch (error) {
