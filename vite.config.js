@@ -82,7 +82,7 @@ function elmasomProductSitemap() {
           }
         };
         const fallback = \`<main lang="ar" dir="rtl" style="max-width:960px;margin:48px auto;padding:24px;font-family:Arial,sans-serif;color:#eee;background:#10100f"><p>المعصوم | Elmasom Store</p><h1>\${escapeHtml(name)}</h1><img src="\${escapeHtml(image)}" alt="\${escapeHtml(name)}" style="max-width:100%;height:auto;max-height:520px;object-fit:contain"><p>\${escapeHtml(description)}</p><p>السعر: $\${Number.isFinite(price) ? price.toFixed(2) : "—"}</p><p>\${stock > 0 ? "متوفر حالياً" : "غير متوفر حالياً"}</p><a href="/" style="color:#d6b46c">العودة إلى متجر المعصوم</a></main>\`;
-        let html = baseHtml.replace(/<title>[\\s\\S]*?<\\/title>/i, \`<title>\${escapeHtml(title)}</title>\`);
+        let html = baseHtml.replace(/<title>[\s\S]*?<\/title>/i, \`<title>\${escapeHtml(title)}</title>\`);
         html = setMeta(html, "name", "description", description.slice(0, 300));
         html = setMeta(html, "property", "og:type", "product");
         html = setMeta(html, "property", "og:title", title);
@@ -93,9 +93,9 @@ function elmasomProductSitemap() {
         html = setMeta(html, "name", "twitter:title", title);
         html = setMeta(html, "name", "twitter:description", description.slice(0, 300));
         html = setMeta(html, "name", "twitter:image", image);
-        html = html.replace(/<link\\s+rel=["']canonical["'][^>]*>/i, \`<link rel="canonical" href="\${escapeHtml(url)}" />\`);
+        html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, \`<link rel="canonical" href="\${escapeHtml(url)}" />\`);
         html = html.replace('<div id="root"></div>', \`<div id="root">\${fallback}</div>\`);
-        html = html.replace("</head>", \`<script type="application/ld+json">\${JSON.stringify(productSchema).replace(/</g, "\\\\u003c")}</script>\\n</head>\`);
+        html = html.replace("</head>", \`<script type="application/ld+json">\${JSON.stringify(productSchema).replace(/</g, "\\u003c")}</script>\n</head>\`);
         this.emitFile({
           type: "asset",
           fileName: \`product/\${slug(product.name_en || product.name)}/\${product.id}/index.html\`,
@@ -110,7 +110,7 @@ function elmasomProductSitemap() {
 function slug(value) {
   return String(value || "product")
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -126,9 +126,9 @@ function escapeXml(value) {
 }
 
 function setMeta(html, attribute, key, value) {
-  const pattern = new RegExp(\`<meta\\\\s+\${attribute}=["']\${key}["'][^>]*>\`, "i");
+  const pattern = new RegExp(\`<meta\\s+\${attribute}=["']\${key}["'][^>]*>\`, "i");
   const tag = \`<meta \${attribute}="\${key}" content="\${escapeHtml(value)}" />\`;
-  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", \`\${tag}\\n</head>\`);
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", \`\${tag}\n</head>\`);
 }
 
 export default defineConfig({
