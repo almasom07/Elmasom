@@ -38,7 +38,7 @@ function toGA4Items(items) {
 function productSlug(value) {
   return String(value || "product")
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -987,7 +987,7 @@ function App() {
     setRecentProductIds(current => [productId, ...current.filter(id => id !== productId)].slice(0, 8));
   }
 
-  const productRouteMatch = routePath.match(/^\\/product\\/[^/]+\\/([0-9a-f-]{36})\\/?$/i);
+  const productRouteMatch = routePath.match(/^\/product\/[^/]+\/([0-9a-f-]{36})\/?$/i);
   const routeProductId = productRouteMatch?.[1] || null;
   const routeProduct = routeProductId ? products.find(product => String(product.id) === routeProductId) || null : null;
 
@@ -1027,7 +1027,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!routeProductId || loading) return;
+    if (!routeProductId) { setQuickViewProduct(null); return; }
+    if (loading) return;
     if (!routeProduct) {
       window.history.replaceState({}, "", "/");
       setRoutePath("/");
