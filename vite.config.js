@@ -7,6 +7,7 @@ function elmasomProductSitemap() {
   let products = [];
   return {
     name: "elmasom-product-sitemap",
+    enforce: "post",
     apply: "build",
     configResolved(config) {
       buildEnv = { ...loadEnv(config.mode, process.cwd(), "VITE_"), ...process.env };
