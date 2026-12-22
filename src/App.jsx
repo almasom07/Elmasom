@@ -443,7 +443,7 @@ function App() {
     if (!root) return undefined;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     const targets = root.querySelectorAll(
-      ".hero-copy, .hero-image, .section-head, .product, .category-card, .tracking-section, .customer-reviews-section, .policies-section, .story, .contact, .footer-links"
+      ".hero-banner-copy, .hero-model, .hero-background-image, .benefits-strip > div, .about-promo, .section-head, .product, .category-card, .tracking-section, .policies-section, .story, .contact, .footer-links, main > section:not(.hero-banner):not(.store-grid)"
     );
     if (reduceMotion || !("IntersectionObserver" in window)) {
       targets.forEach(node => node.classList.add("elmasom-motion-visible"));
