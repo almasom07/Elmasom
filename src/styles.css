@@ -2367,3 +2367,77 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
     padding-bottom: max(25px, env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* Elmasom motion enhancement — additive only; preserves the existing visual identity. */
+.elmasom-motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 680ms cubic-bezier(.2,.7,.2,1),
+    transform 680ms cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--elmasom-reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+.elmasom-motion-reveal.elmasom-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.hero-copy.elmasom-motion-reveal { transform: translate3d(0, 18px, 0); }
+.hero-image.elmasom-motion-reveal { transform: translate3d(0, 14px, 0) scale(.985); }
+.hero-image.elmasom-motion-reveal.elmasom-motion-visible { transform: translate3d(0, 0, 0) scale(1); }
+
+.product {
+  transition: transform .38s cubic-bezier(.2,.7,.2,1), border-color .3s ease, box-shadow .38s ease;
+}
+.product:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 36px rgba(0,0,0,.18);
+}
+.product-photo img {
+  transition: transform .75s cubic-bezier(.2,.7,.2,1), filter .45s ease;
+  will-change: transform;
+}
+.product:hover .product-photo img {
+  transform: scale(1.045);
+  filter: saturate(1.04);
+}
+.category-card,
+.category-sidebar button,
+.header nav a,
+.footer-links a,
+.contact-actions a {
+  transition: transform .28s cubic-bezier(.2,.7,.2,1), color .25s ease, border-color .25s ease, background-color .25s ease;
+}
+.category-card:hover { transform: translateY(-4px); }
+.category-sidebar button:hover { transform: translateX(-2px); }
+.rtl .category-sidebar button:hover { transform: translateX(2px); }
+.header nav a:hover, .footer-links a:hover, .contact-actions a:hover { transform: translateY(-2px); }
+.gold-btn, .icon-btn, .bag-btn {
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease, background-color .25s ease, border-color .25s ease;
+}
+.gold-btn:active, .icon-btn:active, .bag-btn:active { transform: translateY(1px) scale(.985); }
+.hero-image img, .hero-background-image, .hero-model {
+  backface-visibility: hidden;
+}
+.hero-copy .eyebrow { animation: elmasomSoftRise .75s both; }
+.hero-copy h1 { animation: elmasomSoftRise .85s .08s both; }
+.hero-copy > p { animation: elmasomSoftRise .85s .16s both; }
+.hero-copy .gold-btn { animation: elmasomSoftRise .85s .23s both; }
+@keyframes elmasomSoftRise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@media (hover: none) {
+  .product:hover, .category-card:hover, .header nav a:hover, .footer-links a:hover { transform: none; box-shadow: none; }
+  .product:active { transform: scale(.99); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .elmasom-motion-reveal { opacity: 1; transform: none; }
+}
