@@ -436,6 +436,35 @@ function App() {
   const t = copy[lang];
   const rtl = lang === "ar";
   const currentHero = heroSlides[heroIndex];
+
+  // Progressive reveal effects are presentation-only: no store state or business logic changes.
+  useEffect(() => {
+    const root = document.querySelector(".app");
+    if (!root) return undefined;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const targets = root.querySelectorAll(
+      ".hero-copy, .hero-image, .section-head, .product, .category-card, .tracking-section, .customer-reviews-section, .policies-section, .story, .contact, .footer-links"
+    );
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      targets.forEach(node => node.classList.add("elmasom-motion-visible"));
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("elmasom-motion-visible");
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -42px 0px" });
+    targets.forEach((node, index) => {
+      node.classList.add("elmasom-motion-reveal");
+      if (node.classList.contains("product")) {
+        node.style.setProperty("--elmasom-reveal-delay", `${Math.min(index % 6, 5) * 55}ms`);
+      }
+      observer.observe(node);
+    });
+    return () => observer.disconnect();
+  }, [products.length, loading, routePath]);
   useEffect(() => {
     try { window.localStorage.setItem("elmasom-language", lang); } catch { /* storage may be unavailable */ }
     document.documentElement.lang = lang;
