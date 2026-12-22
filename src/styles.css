@@ -2441,3 +2441,50 @@ footer .brand{color:#fff} footer .brand b,footer .crown{color:#e7ad36}
   }
   .elmasom-motion-reveal { opacity: 1; transform: none; }
 }
+
+
+/* Visible motion pass: selectors aligned with the actual Elmasom storefront markup. */
+@keyframes elmasomHeroTextEnter {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); filter: blur(3px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+@keyframes elmasomHeroImageEnter {
+  from { opacity: 0; transform: translate3d(26px, 0, 0) scale(.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.hero-banner-copy { animation: elmasomHeroTextEnter 850ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-model { animation: elmasomHeroImageEnter 1050ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-background-image { animation: elmasomHeroBackdrop 1200ms ease both; }
+@keyframes elmasomHeroBackdrop {
+  from { opacity: .45; transform: scale(1.035); }
+  to { opacity: 1; transform: scale(1); }
+}
+.elmasom-motion-reveal {
+  opacity: 0;
+  transform: translate3d(0, 30px, 0) scale(.985);
+  transition: opacity 760ms cubic-bezier(.16,1,.3,1), transform 760ms cubic-bezier(.16,1,.3,1);
+  transition-delay: var(--elmasom-reveal-delay, 0ms);
+}
+.elmasom-motion-reveal.elmasom-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.product.elmasom-motion-visible:hover,
+.category-card.elmasom-motion-visible:hover {
+  transform: translate3d(0, -6px, 0) scale(1);
+}
+.benefits-strip > div { transition: transform 420ms ease, filter 420ms ease; }
+.benefits-strip > div:hover { transform: translateY(-5px); filter: drop-shadow(0 5px 12px rgba(215,158,42,.18)); }
+.hero-banner-copy h1 { animation: elmasomHeroTextEnter 950ms 100ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-banner-copy p { animation: elmasomHeroTextEnter 900ms 220ms cubic-bezier(.2,.7,.2,1) both; }
+.hero-banner-copy .gold-btn { animation: elmasomHeroTextEnter 900ms 340ms cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .elmasom-motion-reveal, .hero-banner-copy, .hero-banner-copy h1, .hero-banner-copy p,
+  .hero-banner-copy .gold-btn, .hero-model, .hero-background-image, .benefits-strip > div {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
